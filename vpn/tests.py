@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 from model_bakery import baker
 
-from vpn.models import Tariff, Subscription, Device, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, Profile, Payment
 EXPIRES = "2030-01-01T00:00:00Z"
 
 class TariffViewSetTestCase(TestCase):
@@ -97,96 +97,104 @@ class SubscriptionViewSetTests(TestCase):
         assert subs[3].id not in [i['id'] for i in data]
 
 
-class DeviceViewSetTests(TestCase):
+class ServerViewSetTests(TestCase):
     def setUp(self):
         self.client = APIClient()
 
     def test_list(self):
-        sub = baker.make("vpn.Subscription")
-        device = baker.make("vpn.Device", subscription=sub)
-        data = self.client.get('/api/devices/').json()
+        server = baker.make("vpn.Server")
+        data = self.client.get('/api/servers/').json()
         assert len(data) == 1
-        assert data[0]['id'] == device.id
-        assert data[0]['name'] == device.name
-        assert data[0]['subscription'] == sub.id
+        assert data[0]['id'] == server.id
+        assert data[0]['name'] == server.name
+        assert data[0]['country'] == server.country
+        assert data[0]['ip_address'] == server.ip_address
 
     def test_retrieve(self):
-        device = baker.make("vpn.Device")
-        r = self.client.get(f'/api/devices/{device.id}/')
+        server = baker.make("vpn.Server")
+        r = self.client.get(f'/api/servers/{server.id}/')
         assert r.status_code == 200
-        assert r.json()['name'] == device.name
-        assert r.json()['device_type'] == device.device_type
+        assert r.json()['name'] == server.name
+        assert r.json()['protocol'] == server.protocol
 
     def test_create(self):
-        sub = baker.make("vpn.Subscription")
-        r = self.client.post('/api/devices/', {
-            "subscription": sub.id, "name": "Мой телефон", "device_type": "mobile",
-        })
+        r = self.client.post('/api/servers/', {
+            "name": "Frankfurt-1", "country": "Германия",
+            "ip_address": "10.0.0.1", "protocol": "vless",
+        }, format='json')
         assert r.status_code == 201
-        assert Device.objects.count() == 1
-        new = Device.objects.get(id=r.json()['id'])
-        assert new.name == "Мой телефон"
-        assert new.device_type == "mobile"
-        assert new.subscription == sub
+        assert Server.objects.count() == 1
+        new = Server.objects.get(id=r.json()['id'])
+        assert new.name == "Frankfurt-1"
+        assert new.country == "Германия"
+        assert new.ip_address == "10.0.0.1"
+        assert new.protocol == "vless"
+        assert new.is_active is True
 
     def test_update(self):
-        device = baker.make("vpn.Device", device_type="mobile")
-        r = self.client.patch(f'/api/devices/{device.id}/', {"device_type": "router"})
+        server = baker.make("vpn.Server", protocol="vless")
+        r = self.client.patch(f'/api/servers/{server.id}/', {"protocol": "trojan"})
         assert r.status_code == 200
-        device.refresh_from_db()
-        assert device.device_type == "router"
+        server.refresh_from_db()
+        assert server.protocol == "trojan"
 
     def test_delete(self):
-        devices = baker.make("vpn.Device", _quantity=10)
-        r = self.client.delete(f'/api/devices/{devices[3].id}/')
+        servers = baker.make("vpn.Server", _quantity=10)
+        r = self.client.delete(f'/api/servers/{servers[3].id}/')
         assert r.status_code == 204
-        data = self.client.get('/api/devices/').json()
+        data = self.client.get('/api/servers/').json()
         assert len(data) == 9
-        assert devices[3].id not in [i['id'] for i in data]
+        assert servers[3].id not in [i['id'] for i in data]
 
 
 class ProfileViewSetTests(TestCase):
+    # профиль создаёт сигнал при создании User, поэтому делаем юзера и берём user.profile
     def setUp(self):
         self.client = APIClient()
 
     def test_list(self):
-        profile = baker.make("vpn.Profile")
-        profile.refresh_from_db()
+        user = baker.make("auth.User")
+        profile = user.profile
+        profile.refresh_from_db()  # чтобы balance был 0.00, а не 0
         data = self.client.get('/api/profiles/').json()
         assert len(data) == 1
         assert data[0]['id'] == profile.id
-        assert data[0]['user'] == profile.user.id
+        assert data[0]['user'] == user.id
+        assert data[0]['username'] == user.username
         assert data[0]['balance'] == str(profile.balance)
 
     def test_retrieve(self):
-        profile = baker.make("vpn.Profile")
-        r = self.client.get(f'/api/profiles/{profile.id}/')
+        user = baker.make("auth.User")
+        r = self.client.get(f'/api/profiles/{user.profile.id}/')
         assert r.status_code == 200
-        assert r.json()['user'] == profile.user.id
+        assert r.json()['user'] == user.id
+        assert r.json()['username'] == user.username
 
     def test_create(self):
-        user = baker.make("auth.User")
-        r = self.client.post('/api/profiles/', {"user": user.id, "balance": "150.50"})
+        r = self.client.post('/api/profiles/', {
+            "username": "ivan", "password": "pass123", "balance": "150.50", "role": 0,
+        }, format='json')
         assert r.status_code == 201
         assert Profile.objects.count() == 1
         new = Profile.objects.get(id=r.json()['id'])
-        assert new.user == user
+        assert new.user.username == "ivan"
+        assert new.user.check_password("pass123")
         assert str(new.balance) == "150.50"
 
     def test_update(self):
-        profile = baker.make("vpn.Profile", balance=0)
-        r = self.client.patch(f'/api/profiles/{profile.id}/', {"balance": "300.00"})
+        user = baker.make("auth.User")
+        r = self.client.patch(f'/api/profiles/{user.profile.id}/', {"balance": "300.00"})
         assert r.status_code == 200
-        profile.refresh_from_db()
-        assert str(profile.balance) == "300.00"
+        user.profile.refresh_from_db()
+        assert str(user.profile.balance) == "300.00"
 
     def test_delete(self):
-        profiles = baker.make("vpn.Profile", _quantity=10)
-        r = self.client.delete(f'/api/profiles/{profiles[3].id}/')
+        users = baker.make("auth.User", _quantity=10)
+        r = self.client.delete(f'/api/profiles/{users[3].profile.id}/')
         assert r.status_code == 204
         data = self.client.get('/api/profiles/').json()
         assert len(data) == 9
-        assert profiles[3].id not in [i['id'] for i in data]
+        assert users[3].profile.id not in [i['id'] for i in data]
 
 
 class PaymentViewSetTests(TestCase):

@@ -8,6 +8,7 @@ class Tariff(models.Model):
     duration_days = models.PositiveIntegerField('Срок действия (дни)')
     price = models.DecimalField('Цена', max_digits=8, decimal_places=2)
     device_limit = models.PositiveSmallIntegerField('Лимит устройств', default=1)
+    picture = models.ImageField("Изображение", null=True, blank=True, upload_to="tariffs")
 
     class Meta:
         verbose_name = 'Тариф'
@@ -30,28 +31,31 @@ class Subscription(models.Model):
     def __str__(self):
         return f'{self.user.username} — {self.tariff.name}'
 
-class Device(models.Model):
-    class DeviceType(models.TextChoices):
-        MOBILE = 'mobile', 'Телефон'
-        DESKTOP = 'desktop', 'Компьютер'
-        ROUTER = 'router', 'Роутер'
-    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name='devices', verbose_name='Подписка')
-    name = models.CharField('Название устройства', max_length=100)
-    device_type = models.CharField(
-        'Тип',
-        max_length=50,
-        choices=DeviceType.choices,
-        default=DeviceType.MOBILE
+class Server(models.Model):
+    class Protocol(models.TextChoices):
+        TROJAN = 'trojan', 'Trojan'
+        HYSTERIA2 = 'hysteria2', 'hysteria2'
+        VLESS = 'vless', 'VLESS'
+
+    name = models.CharField('Название', max_length=100)
+    country = models.CharField('Страна', max_length=100)
+    ip_address = models.GenericIPAddressField('IP-адрес')
+    picture = models.ImageField("Изображение", null=True, blank=True, upload_to="servers")
+    protocol = models.CharField(
+        'Протокол',
+        max_length=20,
+        choices=Protocol.choices,
+        default=Protocol.VLESS,
     )
-    connected_at = models.DateTimeField('Дата подключения', auto_now_add=True)
-    last_active = models.DateTimeField('Последняя активность', null=True, blank=True)
+    is_active = models.BooleanField('Работает', default=True)
+    created_at = models.DateTimeField('Добавлен', auto_now_add=True)
 
     class Meta:
-        verbose_name = 'Устройство'
-        verbose_name_plural = 'Устройства'
+        verbose_name = 'Сервер'
+        verbose_name_plural = 'Серверы'
 
     def __str__(self):
-        return f'{self.name} ({self.subscription.user.username})'
+        return f'{self.name} ({self.country})'
 
 class Profile(models.Model):
     class Role(models.IntegerChoices):
@@ -61,6 +65,7 @@ class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     balance = models.DecimalField('Баланс', max_digits=8, decimal_places=2, default=0)
     role = models.IntegerField('Роль', choices=Role.choices, default=Role.USER)
+    picture = models.ImageField("Изображение", null=True, blank=True, upload_to="profile")
 
     class Meta:
         verbose_name = 'Профиль'

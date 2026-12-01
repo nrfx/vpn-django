@@ -1,12 +1,11 @@
 from rest_framework.viewsets import ModelViewSet
 
-from vpn.models import Tariff, Subscription, Device, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, Profile, Payment
 from vpn.serializers import (
     TariffSerializer,
     SubscriptionSerializer,
-    DeviceSerializer,
+    ServerSerializer,
     ProfileSerializer,
-    ClientSerializer,
     PaymentSerializer,
 )
 
@@ -21,19 +20,14 @@ class SubscriptionViewSet(ModelViewSet):
     serializer_class = SubscriptionSerializer
 
 
-class DeviceViewSet(ModelViewSet):
-    queryset = Device.objects.all()
-    serializer_class = DeviceSerializer
+class ServerViewSet(ModelViewSet):
+    queryset = Server.objects.all()
+    serializer_class = ServerSerializer
 
 
 class ProfileViewSet(ModelViewSet):
-    queryset = Profile.objects.all()
-    serializer_class = ProfileSerializer
-
-
-class ClientViewSet(ModelViewSet):
     queryset = Profile.objects.select_related('user').order_by('id')
-    serializer_class = ClientSerializer
+    serializer_class = ProfileSerializer
 
     def perform_destroy(self, instance):
         # каскадное удаление 

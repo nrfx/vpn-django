@@ -26,7 +26,7 @@ async function fetchSubscriptions() {
 }
 
 async function fetchClients() {
-  const r = await axios.get("/api/clients/")
+  const r = await axios.get("/api/profiles/")
   clients.value = r.data
 }
 

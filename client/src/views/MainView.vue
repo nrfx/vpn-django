@@ -4,7 +4,7 @@
 
 <template>
     <div class="container">
-        Главная страница
+        <h1>Главная страница</h1>
     </div>
 </template>
 

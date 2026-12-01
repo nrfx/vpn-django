@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from vpn.models import Tariff, Subscription, Device, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, Profile, Payment
 
 
 @admin.register(Tariff)
@@ -17,12 +17,11 @@ class SubscriptionAdmin(admin.ModelAdmin):
     search_fields = ('user__username',)
 
 
-@admin.register(Device)
-class DeviceAdmin(admin.ModelAdmin):
-    list_display = ('name', 'device_type', 'subscription', 'connected_at', 'last_active')
-    list_filter = ('device_type',)
-    search_fields = ('name', 'subscription__user__username')
-
+@admin.register(Server)
+class ServerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'country', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture')
+    list_filter = ('country', 'protocol', 'is_active')
+    search_fields = ('name', 'country', 'ip_address')
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):

@@ -23,13 +23,13 @@ function roleLabel(value) {
 
 async function fetchClients() {
   loading.value = true
-  const r = await axios.get("/api/clients/")
+  const r = await axios.get("/api/profiles/")
   clients.value = r.data
   loading.value = false
 }
 
 async function onClientAdd() {
-  await axios.post("/api/clients/", { ...clientToAdd.value })
+  await axios.post("/api/profiles/", { ...clientToAdd.value })
   clientToAdd.value = emptyClient()
   await fetchClients()
 }
@@ -40,15 +40,16 @@ function onClientEditClick(client) {
 }
 
 async function onClientUpdate() {
-  const { password, ...rest } = clientToEdit.value
+  // picture не отправляем: файл грузится отдельно через FormData
+  const { password, picture, ...rest } = clientToEdit.value
   const body = password ? { ...rest, password } : rest
-  await axios.put(`/api/clients/${clientToEdit.value.id}/`, body)
+  await axios.put(`/api/profiles/${clientToEdit.value.id}/`, body)
   await fetchClients()
 }
 
 async function onClientRemoveClick(client) {
   if (!confirm(`Удалить клиента ${client.username} вместе с подписками и платежами?`)) return
-  await axios.delete(`/api/clients/${client.id}/`)
+  await axios.delete(`/api/profiles/${client.id}/`)
   await fetchClients()
 }
 
@@ -109,8 +110,7 @@ onBeforeMount(async () => {
         <div class="text-muted small">{{ client.email || "email не указан" }}</div>
       </div>
       <div class="me-4 text-muted">
-        {{ client.balance }} ₽ · {{ roleLabel(client.role) }} ·
-        подписок: {{ client.active_subscriptions }}
+        {{ client.balance }} ₽ · {{ roleLabel(client.role) }}
         <button class="btn btn-sm btn-outline-success ms-2" @click="onClientEditClick(client)"
           data-bs-toggle="modal" data-bs-target="#editClientModal">
           <i class="bi bi-pen-fill"></i>

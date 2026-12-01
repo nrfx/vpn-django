@@ -1,13 +1,13 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from vpn.models import Tariff, Subscription, Device, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, Profile, Payment
 
 
 class TariffSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tariff
-        fields = ['id', 'name', 'duration_days', 'price', 'device_limit']
+        fields = ['id', 'name', 'duration_days', 'price', 'device_limit', 'picture']
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -21,57 +21,32 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         read_only_fields = ['started_at']
 
 
-class DeviceSerializer(serializers.ModelSerializer):
+class ServerSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Device
-        fields = ['id', 'subscription', 'name', 'device_type', 'connected_at', 'last_active']
-        read_only_fields = ['connected_at']
+        model = Server
+        fields = ['id', 'name', 'country', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture']
+        read_only_fields = ['created_at']
 
 
 class ProfileSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Profile
-        fields = ['id', 'user', 'balance']
-
-
-class ClientSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username')
     email = serializers.EmailField(source='user.email', required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    active_subscriptions = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
-        fields = ['id', 'user', 'username', 'email', 'password',
-                  'balance', 'role', 'active_subscriptions']
+        fields = ['id', 'user', 'username', 'email', 'password', 'balance', 'role', 'picture']
         read_only_fields = ['user']
-
-    def get_active_subscriptions(self, obj):
-        return obj.user.subscription_set.filter(is_active=True).count()
-
-    def validate_username(self, value):
-        users = User.objects.filter(username=value)
-        if self.instance:
-            users = users.exclude(pk=self.instance.user_id)
-        if users.exists():
-            raise serializers.ValidationError('Пользователь с таким логином уже существует')
-        return value
-
-    def validate(self, attrs):
-        # пароль обязателен только при создании
-        if not self.instance and not attrs.get('password'):
-            raise serializers.ValidationError({'password': 'Укажите пароль'})
-        return attrs
 
     def create(self, validated_data):
         user_data = validated_data.pop('user')
-        password = validated_data.pop('password')
+        password = validated_data.pop('password', None)
         user = User.objects.create_user(
             username=user_data['username'],
             email=user_data.get('email', ''),
             password=password,
         )
-        # профиль уже создал сигнал post_save, просто заполняем его
+
         profile = user.profile
         for field, value in validated_data.items():
             setattr(profile, field, value)
@@ -91,7 +66,11 @@ class ClientSerializer(serializers.ModelSerializer):
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    subscription_name = serializers.CharField(source='subscription.tariff.name', read_only=True, default=None)
+
     class Meta:
         model = Payment
-        fields = ['id', 'user', 'subscription', 'amount', 'status', 'created_at']
+        fields = ['id', 'user', 'user_name', 'subscription', 'subscription_name',
+                  'amount', 'status', 'created_at']
         read_only_fields = ['created_at']

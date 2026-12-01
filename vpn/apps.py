@@ -5,4 +5,4 @@ class VpnConfig(AppConfig):
     name = 'vpn'
 
     def ready(self):
-        import vpn.signals  # noqa
+        import vpn.signals

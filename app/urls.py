@@ -23,18 +23,16 @@ from rest_framework.routers import DefaultRouter
 from vpn.api import (
     TariffViewSet,
     SubscriptionViewSet,
-    DeviceViewSet,
+    ServerViewSet,
     ProfileViewSet,
-    ClientViewSet,
     PaymentViewSet,
 )
 
 router = DefaultRouter()
 router.register('tariffs', TariffViewSet)
 router.register('subscriptions', SubscriptionViewSet)
-router.register('devices', DeviceViewSet)
+router.register('servers', ServerViewSet)
 router.register('profiles', ProfileViewSet)
-router.register('clients', ClientViewSet, basename='client')
 router.register('payments', PaymentViewSet)
 
 urlpatterns = [

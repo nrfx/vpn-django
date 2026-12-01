@@ -23,20 +23,18 @@
               <router-link class="nav-link" to="/tariffs">Тарифы</router-link>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="#">Серверы</a>
+              <router-link class="nav-link" to="/servers">Серверы</router-link>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="#">Платежи</a>
+              <router-link class="nav-link" to="/payments">Платежи</router-link>
             </li>
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                 aria-expanded="false">
-                Dropdown link
+                Пользователь
               </a>
               <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="#">Action</a></li>
-                <li><a class="dropdown-item" href="#">Another action</a></li>
-                <li><a class="dropdown-item" href="#">Something else here</a></li>
+                <li><a class="dropdown-item" href="/admin">Админ панель</a></li>
               </ul>
             </li>
           </ul>
