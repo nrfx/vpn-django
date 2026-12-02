@@ -19,9 +19,9 @@ class SubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(Server)
 class ServerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'country', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture')
-    list_filter = ('country', 'protocol', 'is_active')
-    search_fields = ('name', 'country', 'ip_address')
+    list_display = ('name', 'country', 'city', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture')
+    list_filter = ('country', 'city', 'protocol', 'is_active')
+    search_fields = ('name', 'country', 'city', 'ip_address')
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):

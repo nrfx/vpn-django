@@ -24,7 +24,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 class ServerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Server
-        fields = ['id', 'name', 'country', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture']
+        fields = ['id', 'name', 'country', 'city', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture']
         read_only_fields = ['created_at']
 
 

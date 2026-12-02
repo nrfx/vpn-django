@@ -39,6 +39,7 @@ class Server(models.Model):
 
     name = models.CharField('Название', max_length=100)
     country = models.CharField('Страна', max_length=100)
+    city = models.CharField('Город', max_length=100)
     ip_address = models.GenericIPAddressField('IP-адрес')
     picture = models.ImageField("Изображение", null=True, blank=True, upload_to="servers")
     protocol = models.CharField(
@@ -55,7 +56,7 @@ class Server(models.Model):
         verbose_name_plural = 'Серверы'
 
     def __str__(self):
-        return f'{self.name} ({self.country})'
+        return f'{self.name} ({self.country}, {self.city})'
 
 class Profile(models.Model):
     class Role(models.IntegerChoices):

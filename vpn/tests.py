@@ -108,6 +108,7 @@ class ServerViewSetTests(TestCase):
         assert data[0]['id'] == server.id
         assert data[0]['name'] == server.name
         assert data[0]['country'] == server.country
+        assert data[0]['city'] == server.city
         assert data[0]['ip_address'] == server.ip_address
 
     def test_retrieve(self):
@@ -127,6 +128,7 @@ class ServerViewSetTests(TestCase):
         new = Server.objects.get(id=r.json()['id'])
         assert new.name == "Frankfurt-1"
         assert new.country == "Германия"
+        assert new.city == "Франкфурт"
         assert new.ip_address == "10.0.0.1"
         assert new.protocol == "vless"
         assert new.is_active is True
