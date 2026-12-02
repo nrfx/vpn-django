@@ -15,6 +15,11 @@ const tariffToAdd = ref({
 });
 const tariffs = ref([]);
 const tariffToEdit = ref({});
+const tariffsPictureRef = ref();
+const tariffAddPictureUrl = ref();
+const tariffsEditPictureRef = ref();
+const tariffEditPictureUrl = ref();
+const pictureToShow = ref();
 
 
 const loading = ref(false);
@@ -33,8 +38,19 @@ async function onLoadClick() {
 }
 
 async function onTariffAdd() {
-  await axios.post("/api/tariffs/", {
-    ...tariffToAdd.value,
+  const formData = new FormData();
+
+  formData.append('picture', tariffsPictureRef.value.files[0]);
+
+  formData.set('name', tariffToAdd.value.name);
+  formData.set('duration_days', tariffToAdd.value.duration_days);
+  formData.set('price', tariffToAdd.value.price);
+  formData.set('device_limit', tariffToAdd.value.device_limit);
+
+  await axios.post("/api/tariffs/", formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
   });
   await fetchTariffs();
   tariffToAdd.value = { name: "", duration_days: 30, price: "", device_limit: 1 };
@@ -42,11 +58,21 @@ async function onTariffAdd() {
 
 function onTariffEditClick(tariff) {
   tariffToEdit.value = {...tariff};
+  tariffEditPictureUrl.value = tariff.picture;
+  tariffsEditPictureRef.value.value = "";
 }
 
 async function onUpdateTariff() {
-  await axios.put(`/api/tariffs/${tariffToEdit.value.id}/`, {
-    ...tariffToEdit.value,
+  const formData = new FormData();
+  formData.set('name', tariffToEdit.value.name);
+  formData.set('duration_days', tariffToEdit.value.duration_days);
+  formData.set('price', tariffToEdit.value.price);
+  formData.set('device_limit', tariffToEdit.value.device_limit);
+  if (tariffsEditPictureRef.value.files[0]) {
+    formData.append('picture', tariffsEditPictureRef.value.files[0]);
+  }
+  await axios.put(`/api/tariffs/${tariffToEdit.value.id}/`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
   await fetchTariffs();
 }
@@ -55,6 +81,10 @@ async function onTariffRemoveClick(tariff) {
   console.log("remove", tariff)
   await axios.delete(`/api/tariffs/${tariff.id}/`);
   await fetchTariffs(); 
+}
+
+async function onTariffPictureChange() {
+  tariffAddPictureUrl.value = URL.createObjectURL(tariffsPictureRef.value.files[0]);
 }
 
 onBeforeMount(async() => {
@@ -125,6 +155,12 @@ onBeforeMount(async() => {
       </div>
     </div>
     <div class="col-auto">
+      <input class="form-control" type="file" ref="tariffsPictureRef" @change="onTariffPictureChange"> 
+    </div>
+    <div class="col-auto">
+      <img :src="tariffAddPictureUrl" style="max-width: 100px;" alt="">
+    </div>
+    <div class="col-auto">
       <button class="btn btn-primary">Добавить</button>
     </div>
   </div>
@@ -132,6 +168,11 @@ onBeforeMount(async() => {
 
 <div v-for="item in tariffs" :key="item.id" class="d-flex align-items-center border rounded p-3 mt-3">
   <div class="flex-grow-1 fs-5">{{ item.name }}</div>
+  <div v-show="item.picture" class="me-2">
+    <img :src="item.picture" style="max-width: 100px; cursor: pointer;" alt=""
+     @click="pictureToShow = item.picture"
+     data-bs-toggle="modal" data-bs-target="#pictureModal">
+  </div>
   <div class="me-4 text-muted">
     {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр. 
     <button class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" 
@@ -181,6 +222,12 @@ onBeforeMount(async() => {
                   <label for="editLimit">Лимит устройств</label>
                 </div>
               </div>
+             <div class="col-auto">
+                <input class="form-control" type="file" ref="tariffsEditPictureRef" @change="onTariffPictureChange">
+              </div>
+              <div class="col-auto">
+                <img :src="tariffEditPictureUrl" style="max-width: 100px;" alt="">
+              </div>
             </div>
    
       </div>
@@ -191,6 +238,15 @@ onBeforeMount(async() => {
     </div>
   </div>
 </div>
+<div class="modal fade" id="pictureModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-body text-center">
+              <img :src="pictureToShow" class="img-fluid" alt="">
+            </div>
+          </div>
+        </div>
+    </div>
 </div>
 </template>
 

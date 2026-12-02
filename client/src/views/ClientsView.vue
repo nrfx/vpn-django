@@ -23,13 +23,13 @@ function roleLabel(value) {
 
 async function fetchClients() {
   loading.value = true
-  const r = await axios.get("/api/profiles/")
+  const r = await axios.get("/api/profile/")
   clients.value = r.data
   loading.value = false
 }
 
 async function onClientAdd() {
-  await axios.post("/api/profiles/", { ...clientToAdd.value })
+  await axios.post("/api/profile/", { ...clientToAdd.value })
   clientToAdd.value = emptyClient()
   await fetchClients()
 }
@@ -43,13 +43,13 @@ async function onClientUpdate() {
   // picture не отправляем: файл грузится отдельно через FormData
   const { password, picture, ...rest } = clientToEdit.value
   const body = password ? { ...rest, password } : rest
-  await axios.put(`/api/profiles/${clientToEdit.value.id}/`, body)
+  await axios.put(`/api/profile/${clientToEdit.value.id}/`, body)
   await fetchClients()
 }
 
 async function onClientRemoveClick(client) {
   if (!confirm(`Удалить клиента ${client.username} вместе с подписками и платежами?`)) return
-  await axios.delete(`/api/profiles/${client.id}/`)
+  await axios.delete(`/api/profile/${client.id}/`)
   await fetchClients()
 }
 

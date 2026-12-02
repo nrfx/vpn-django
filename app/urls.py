@@ -32,7 +32,7 @@ router = DefaultRouter()
 router.register('tariffs', TariffViewSet)
 router.register('subscriptions', SubscriptionViewSet)
 router.register('servers', ServerViewSet)
-router.register('profiles', ProfileViewSet)
+router.register('profile', ProfileViewSet)
 router.register('payments', PaymentViewSet)
 
 urlpatterns = [

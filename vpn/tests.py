@@ -156,7 +156,7 @@ class ProfileViewSetTests(TestCase):
         user = baker.make("auth.User")
         profile = user.profile
         profile.refresh_from_db()  # чтобы balance был 0.00, а не 0
-        data = self.client.get('/api/profiles/').json()
+        data = self.client.get('/api/profile/').json()
         assert len(data) == 1
         assert data[0]['id'] == profile.id
         assert data[0]['user'] == user.id
@@ -165,13 +165,13 @@ class ProfileViewSetTests(TestCase):
 
     def test_retrieve(self):
         user = baker.make("auth.User")
-        r = self.client.get(f'/api/profiles/{user.profile.id}/')
+        r = self.client.get(f'/api/profile/{user.profile.id}/')
         assert r.status_code == 200
         assert r.json()['user'] == user.id
         assert r.json()['username'] == user.username
 
     def test_create(self):
-        r = self.client.post('/api/profiles/', {
+        r = self.client.post('/api/profile/', {
             "username": "ivan", "password": "pass123", "balance": "150.50", "role": 0,
         }, format='json')
         assert r.status_code == 201
@@ -183,16 +183,16 @@ class ProfileViewSetTests(TestCase):
 
     def test_update(self):
         user = baker.make("auth.User")
-        r = self.client.patch(f'/api/profiles/{user.profile.id}/', {"balance": "300.00"})
+        r = self.client.patch(f'/api/profile/{user.profile.id}/', {"balance": "300.00"})
         assert r.status_code == 200
         user.profile.refresh_from_db()
         assert str(user.profile.balance) == "300.00"
 
     def test_delete(self):
         users = baker.make("auth.User", _quantity=10)
-        r = self.client.delete(f'/api/profiles/{users[3].profile.id}/')
+        r = self.client.delete(f'/api/profile/{users[3].profile.id}/')
         assert r.status_code == 204
-        data = self.client.get('/api/profiles/').json()
+        data = self.client.get('/api/profile/').json()
         assert len(data) == 9
         assert users[3].profile.id not in [i['id'] for i in data]
 
