@@ -2,6 +2,8 @@
 import { onBeforeMount, ref } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie'
+import { storeToRefs } from "pinia";
+import useProfileStore from "../stores/profileStore";
 
 const statuses = [
   { value: "pending", label: "В обработке", badge: "bg-warning text-dark" },
@@ -10,7 +12,7 @@ const statuses = [
 ]
 
 function emptyPayment() {
-  return { user: "", subscription: null, amount: "", status: "pending" }
+  return { subscription: null, amount: "", status: "pending" }
 }
 
 const payments = ref([])
@@ -19,6 +21,10 @@ const subscriptions = ref([])
 const paymentToAdd = ref(emptyPayment())
 const paymentToEdit = ref({})
 const loading = ref(false)
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
+const filterUser = ref("");
 
 function statusOf(value) {
   return statuses.find(s => s.value === value)
@@ -30,7 +36,9 @@ function formatDate(value) {
 
 async function fetchPayments() {
   loading.value = true
-  const r = await axios.get("/api/payments/")
+  const r = await axios.get("/api/payments/",{
+    params: { user: filterUser.value }
+  })
   payments.value = r.data
   loading.value = false
 }
@@ -56,8 +64,8 @@ function onPaymentEditClick(payment) {
 }
 
 async function onPaymentUpdate() {
-  const { id, user, subscription, amount, status } = paymentToEdit.value
-  await axios.put(`/api/payments/${id}/`, { user, subscription, amount, status })
+  const { id, subscription, amount, status } = paymentToEdit.value
+  await axios.put(`/api/payments/${id}/`, { subscription, amount, status })
   await fetchPayments()
 }
 
@@ -78,14 +86,6 @@ onBeforeMount(async () => {
 
     <form @submit.prevent.stop="onPaymentAdd">
       <div class="row g-2">
-        <div class="col">
-          <div class="form-floating">
-            <select class="form-select" id="payUser" v-model="paymentToAdd.user" required>
-              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-            </select>
-            <label for="payUser">Клиент</label>
-          </div>
-        </div>
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="paySubscription" v-model="paymentToAdd.subscription">
@@ -117,6 +117,13 @@ onBeforeMount(async () => {
         </div>
       </div>
     </form>
+
+    <div v-if="isSuperuser" class="mt-3">
+      <select class="form-select" v-model="filterUser" @change="fetchPayments">
+        <option value="">Все пользователи</option>
+        <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+      </select>
+    </div>
 
     <div v-for="payment in payments"
       class="d-flex align-items-center border rounded p-3 mt-3">

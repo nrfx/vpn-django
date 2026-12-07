@@ -2,17 +2,23 @@
 import { onBeforeMount, ref } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie'
+import { storeToRefs } from "pinia";
+import useProfileStore from "../stores/profileStore";
 
 function emptySubscription() {
-  return { user: "", tariff: "", expires_at: "", is_active: true }
+  return { tariff: "", expires_at: "", is_active: true }
 }
 
 const subscriptions = ref([])
-const clients = ref([]) // для выпадающего списка юзеров
-const tariffs = ref([])// для выпадающего списка тарифов
+const clients = ref([])
+const tariffs = ref([])
 const subscriptionToAdd = ref(emptySubscription())
 const subscriptionToEdit = ref({})
 const loading = ref(false)
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
+const filterUser = ref("");
 
 function formatDate(value) {
   return new Date(value).toLocaleString("ru-RU")
@@ -20,7 +26,9 @@ function formatDate(value) {
 
 async function fetchSubscriptions() {
   loading.value = true
-  const r = await axios.get("/api/subscriptions/")
+  const r = await axios.get("/api/subscriptions/",{
+    params: { user: filterUser.value }
+  })
   subscriptions.value = r.data
   loading.value = false
 }
@@ -49,8 +57,8 @@ function onSubscriptionEditClick(subscription) {
 }
 
 async function onSubscriptionUpdate() {
-  const { id, user, tariff, expires_at, is_active } = subscriptionToEdit.value
-  await axios.put(`/api/subscriptions/${id}/`, { user, tariff, expires_at, is_active })
+  const { id, tariff, expires_at, is_active } = subscriptionToEdit.value
+  await axios.put(`/api/subscriptions/${id}/`, { tariff, expires_at, is_active })
   await fetchSubscriptions()
 }
 
@@ -71,14 +79,6 @@ onBeforeMount(async () => {
 
     <form @submit.prevent.stop="onSubscriptionAdd">
       <div class="row g-2">
-        <div class="col">
-          <div class="form-floating">
-            <select class="form-select" id="subUser" v-model="subscriptionToAdd.user" required>
-              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-            </select>
-            <label for="subUser">Клиент</label>
-          </div>
-        </div>
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="subTariff" v-model="subscriptionToAdd.tariff" required>
@@ -106,6 +106,13 @@ onBeforeMount(async () => {
       </div>
     </form>
 
+    <div v-if="isSuperuser" class="mt-3">
+      <select class="form-select" v-model="filterUser" @change="fetchSubscriptions">
+        <option value="">Все пользователи</option>
+        <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+      </select>
+    </div>
+    
     <div v-for="subscription in subscriptions"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1 fs-5">

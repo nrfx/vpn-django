@@ -14,6 +14,11 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.username', read_only=True)
     tariff_name = serializers.CharField(source='tariff.name', read_only=True)
 
+    def create(self, validated_data):
+        if 'request' in self.context:
+            validated_data['user'] = self.context['request'].user
+        return super().create(validated_data)
+
     class Meta:
         model = Subscription
         fields = ['id', 'user', 'user_name', 'tariff', 'tariff_name',
@@ -73,6 +78,11 @@ class ProfileSerializer(serializers.ModelSerializer):
 class PaymentSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.username', read_only=True)
     subscription_name = serializers.CharField(source='subscription.tariff.name', read_only=True, default=None)
+
+    def create(self, validated_data):
+        if 'request' in self.context:
+            validated_data['user'] = self.context['request'].user
+        return super().create(validated_data)
 
     class Meta:
         model = Payment

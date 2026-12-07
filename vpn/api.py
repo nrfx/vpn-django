@@ -23,6 +23,17 @@ class SubscriptionViewSet(ModelViewSet):
     queryset = Subscription.objects.all()
     serializer_class = SubscriptionSerializer
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+
+        if self.request.user.is_superuser:
+            user_id = self.request.query_params.get('user')
+            if user_id:
+                qs = qs.filter(user=user_id)
+        else:
+            qs = qs.filter(user=self.request.user)
+
+        return qs
 
 class ServerViewSet(ModelViewSet):
     queryset = Server.objects.all()
@@ -42,6 +53,12 @@ class ProfileViewSet(ModelViewSet):
     queryset = Profile.objects.select_related('user').order_by('id')
     serializer_class = ProfileSerializer
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if not self.request.user.is_superuser:
+            qs = qs.filter(user=self.request.user)
+        return qs
+
     def perform_destroy(self, instance):
         # каскадное удаление 
         instance.user.delete()
@@ -55,6 +72,7 @@ class ProfileViewSet(ModelViewSet):
                 "id": request.user.id,
                 "username": request.user.username,
                 "role": request.user.profile.role,
+                "is_superuser": request.user.is_superuser,
             })
         return Response(data)
 
@@ -78,3 +96,15 @@ class ProfileViewSet(ModelViewSet):
 class PaymentViewSet(ModelViewSet):
     queryset = Payment.objects.all()
     serializer_class = PaymentSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+
+        if self.request.user.is_superuser:
+            user_id = self.request.query_params.get('user')
+            if user_id:
+                qs = qs.filter(user=user_id)
+        else:
+            qs = qs.filter(user=self.request.user)
+
+        return qs
