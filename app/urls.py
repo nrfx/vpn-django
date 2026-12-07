@@ -24,6 +24,7 @@ from vpn.api import (
     TariffViewSet,
     SubscriptionViewSet,
     ServerViewSet,
+    ServerPhotoViewSet,
     ProfileViewSet,
     PaymentViewSet,
 )
@@ -32,6 +33,7 @@ router = DefaultRouter()
 router.register('tariffs', TariffViewSet)
 router.register('subscriptions', SubscriptionViewSet)
 router.register('servers', ServerViewSet)
+router.register('server-photos', ServerPhotoViewSet)
 router.register('profile', ProfileViewSet)
 router.register('payments', PaymentViewSet)
 

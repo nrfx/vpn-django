@@ -74,7 +74,7 @@ onBeforeMount(async () => {
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="subUser" v-model="subscriptionToAdd.user" required>
-              <option v-for="client in clients" :key="client.user" :value="client.user">{{ client.username }}</option>
+              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
             </select>
             <label for="subUser">Клиент</label>
           </div>
@@ -82,7 +82,7 @@ onBeforeMount(async () => {
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="subTariff" v-model="subscriptionToAdd.tariff" required>
-              <option v-for="tariff in tariffs" :key="tariff.id" :value="tariff.id">{{ tariff.name }}</option>
+              <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
             </select>
             <label for="subTariff">Тариф</label>
           </div>
@@ -106,7 +106,7 @@ onBeforeMount(async () => {
       </div>
     </form>
 
-    <div v-for="subscription in subscriptions" :key="subscription.id"
+    <div v-for="subscription in subscriptions"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1 fs-5">
         {{ subscription.user_name }} - {{ subscription.tariff_name }}
@@ -136,13 +136,13 @@ onBeforeMount(async () => {
           <div class="modal-body">
             <div class="form-floating mb-2">
               <select class="form-select" id="editSubUser" v-model="subscriptionToEdit.user">
-                <option v-for="client in clients" :key="client.user" :value="client.user">{{ client.username }}</option>
+                <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
               </select>
               <label for="editSubUser">Клиент</label>
             </div>
             <div class="form-floating mb-2">
               <select class="form-select" id="editSubTariff" v-model="subscriptionToEdit.tariff">
-                <option v-for="tariff in tariffs" :key="tariff.id" :value="tariff.id">{{ tariff.name }}</option>
+                <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
               </select>
               <label for="editSubTariff">Тариф</label>
             </div>

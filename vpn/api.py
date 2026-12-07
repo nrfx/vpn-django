@@ -3,11 +3,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 from django.middleware.csrf import get_token
-from vpn.models import Tariff, Subscription, Server, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, ServerPhoto, Profile, Payment
 from vpn.serializers import (
     TariffSerializer,
     SubscriptionSerializer,
     ServerSerializer,
+    ServerPhotoSerializer,
     ProfileSerializer,
     PaymentSerializer,
 )
@@ -27,6 +28,15 @@ class ServerViewSet(ModelViewSet):
     queryset = Server.objects.all()
     serializer_class = ServerSerializer
 
+    @action(detail=True, methods=['GET'], url_path='photos')
+    def get_photos(self, *args, **kwargs):
+        server = self.get_object()
+        serializer = ServerPhotoSerializer(server.photos.all(), many=True, context={'request': self.request})
+        return Response(serializer.data)
+
+class ServerPhotoViewSet(ModelViewSet):
+    queryset = ServerPhoto.objects.all()
+    serializer_class = ServerPhotoSerializer
 
 class ProfileViewSet(ModelViewSet):
     queryset = Profile.objects.select_related('user').order_by('id')

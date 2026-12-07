@@ -58,6 +58,14 @@ class Server(models.Model):
     def __str__(self):
         return f'{self.name} ({self.country}, {self.city})'
 
+class ServerPhoto(models.Model):
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name='photos', verbose_name='Сервер')
+    picture = models.ImageField('Фото', upload_to='server_photos')
+
+    class Meta:
+        verbose_name = 'Фото сервера'
+        verbose_name_plural = 'Фото серверов'
+
 class Profile(models.Model):
     class Role(models.IntegerChoices):
         USER = 0, 'Пользователь'

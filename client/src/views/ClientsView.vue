@@ -92,7 +92,7 @@ onBeforeMount(async () => {
         <div class="col-auto">
           <div class="form-floating">
             <select class="form-select" id="clientRole" v-model="clientToAdd.role">
-              <option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option>
+              <option v-for="role in roles" :value="role.value">{{ role.label }}</option>
             </select>
             <label for="clientRole">Роль</label>
           </div>
@@ -103,7 +103,7 @@ onBeforeMount(async () => {
       </div>
     </form>
 
-    <div v-for="client in clients" :key="client.id"
+    <div v-for="client in clients"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1">
         <div class="fs-5">{{ client.username }}</div>
@@ -153,7 +153,7 @@ onBeforeMount(async () => {
               <div class="col">
                 <div class="form-floating">
                   <select class="form-select" id="editClientRole" v-model="clientToEdit.role">
-                    <option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option>
+                    <option v-for="role in roles" :value="role.value">{{ role.label }}</option>
                   </select>
                   <label for="editClientRole">Роль</label>
                 </div>

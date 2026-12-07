@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from vpn.models import Tariff, Subscription, Server, Profile, Payment
+from vpn.models import Tariff, Subscription, Server, ServerPhoto, Profile, Payment
 
 
 class TariffSerializer(serializers.ModelSerializer):
@@ -26,6 +26,11 @@ class ServerSerializer(serializers.ModelSerializer):
         model = Server
         fields = ['id', 'name', 'country', 'city', 'ip_address', 'protocol', 'is_active', 'created_at', 'picture']
         read_only_fields = ['created_at']
+
+class ServerPhotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServerPhoto
+        fields = ['id', 'server', 'picture']
 
 
 class ProfileSerializer(serializers.ModelSerializer):

@@ -81,7 +81,7 @@ onBeforeMount(async () => {
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="payUser" v-model="paymentToAdd.user" required>
-              <option v-for="client in clients" :key="client.user" :value="client.user">{{ client.username }}</option>
+              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
             </select>
             <label for="payUser">Клиент</label>
           </div>
@@ -90,7 +90,7 @@ onBeforeMount(async () => {
           <div class="form-floating">
             <select class="form-select" id="paySubscription" v-model="paymentToAdd.subscription">
               <option :value="null">Без подписки</option>
-              <option v-for="subscription in subscriptions" :key="subscription.id" :value="subscription.id">
+              <option v-for="subscription in subscriptions" :value="subscription.id">
                 {{ subscription.user_name }} — {{ subscription.tariff_name }}
               </option>
             </select>
@@ -107,7 +107,7 @@ onBeforeMount(async () => {
         <div class="col-auto">
           <div class="form-floating">
             <select class="form-select" id="payStatus" v-model="paymentToAdd.status">
-              <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
+              <option v-for="status in statuses" :value="status.value">{{ status.label }}</option>
             </select>
             <label for="payStatus">Статус</label>
           </div>
@@ -118,7 +118,7 @@ onBeforeMount(async () => {
       </div>
     </form>
 
-    <div v-for="payment in payments" :key="payment.id"
+    <div v-for="payment in payments"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1">
         <div class="fs-5">{{ payment.user_name }} — {{ payment.amount }} ₽</div>
@@ -151,14 +151,14 @@ onBeforeMount(async () => {
           <div class="modal-body">
             <div class="form-floating mb-2">
               <select class="form-select" id="editPayUser" v-model="paymentToEdit.user">
-                <option v-for="client in clients" :key="client.user" :value="client.user">{{ client.username }}</option>
+                <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
               </select>
               <label for="editPayUser">Клиент</label>
             </div>
             <div class="form-floating mb-2">
               <select class="form-select" id="editPaySubscription" v-model="paymentToEdit.subscription">
                 <option :value="null">Без подписки</option>
-                <option v-for="subscription in subscriptions" :key="subscription.id" :value="subscription.id">
+                <option v-for="subscription in subscriptions" :value="subscription.id">
                   {{ subscription.user_name }} — {{ subscription.tariff_name }}
                 </option>
               </select>
@@ -175,7 +175,7 @@ onBeforeMount(async () => {
               <div class="col">
                 <div class="form-floating">
                   <select class="form-select" id="editPayStatus" v-model="paymentToEdit.status">
-                    <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
+                    <option v-for="status in statuses" :value="status.value">{{ status.label }}</option>
                   </select>
                   <label for="editPayStatus">Статус</label>
                 </div>

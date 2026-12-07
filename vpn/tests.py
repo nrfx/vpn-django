@@ -120,7 +120,7 @@ class ServerViewSetTests(TestCase):
 
     def test_create(self):
         r = self.client.post('/api/servers/', {
-            "name": "Frankfurt-1", "country": "Германия",
+            "name": "Frankfurt-1", "country": "Германия", "city": "Франкфурт",
             "ip_address": "10.0.0.1", "protocol": "vless",
         }, format='json')
         assert r.status_code == 201
