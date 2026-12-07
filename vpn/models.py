@@ -9,6 +9,7 @@ class Tariff(models.Model):
     price = models.DecimalField('Цена', max_digits=8, decimal_places=2)
     device_limit = models.PositiveSmallIntegerField('Лимит устройств', default=1)
     picture = models.ImageField("Изображение", null=True, blank=True, upload_to="tariffs")
+    servers = models.ManyToManyField("Server", blank=True, related_name='tariffs', verbose_name='Серверы')
 
     class Meta:
         verbose_name = 'Тариф'

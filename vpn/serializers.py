@@ -7,7 +7,7 @@ from vpn.models import Tariff, Subscription, Server, ServerPhoto, Profile, Payme
 class TariffSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tariff
-        fields = ['id', 'name', 'duration_days', 'price', 'device_limit', 'picture']
+        fields = ['id', 'name', 'duration_days', 'price', 'device_limit', 'picture', 'servers']
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):

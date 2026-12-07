@@ -8,6 +8,7 @@ class TariffAdmin(admin.ModelAdmin):
     list_display = ('name', 'duration_days', 'price', 'device_limit')
     list_filter = ('duration_days',)
     search_fields = ('name',)
+    filter_horizontal = ('servers',)
 
 
 @admin.register(Subscription)

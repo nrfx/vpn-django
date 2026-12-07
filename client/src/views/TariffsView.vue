@@ -12,6 +12,7 @@ const tariffToAdd = ref({
   duration_days: 30,
   price: "",
   device_limit: 1,
+  servers: [],
 });
 const tariffs = ref([]);
 const tariffToEdit = ref({});
@@ -20,7 +21,7 @@ const tariffAddPictureUrl = ref();
 const tariffsEditPictureRef = ref();
 const tariffEditPictureUrl = ref();
 const pictureToShow = ref();
-
+const servers = ref([]);
 
 const loading = ref(false);
 
@@ -31,6 +32,11 @@ async function fetchTariffs() {
   console.log(r.data)
   tariffs.value = r.data;
   loading.value = false;
+}
+
+async function fetchServers() {
+  const r = await axios.get("/api/servers/");
+  servers.value = r.data;
 }
 
 async function onLoadClick() {
@@ -47,13 +53,16 @@ async function onTariffAdd() {
   formData.set('price', tariffToAdd.value.price);
   formData.set('device_limit', tariffToAdd.value.device_limit);
 
+  for (let id of tariffToAdd.value.servers) {
+    formData.append('servers', id);
+  }
   await axios.post("/api/tariffs/", formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
   });
   await fetchTariffs();
-  tariffToAdd.value = { name: "", duration_days: 30, price: "", device_limit: 1 };
+  tariffToAdd.value = { name: "", duration_days: 30, price: "", device_limit: 1, servers: [] };
 }
 
 function onTariffEditClick(tariff) {
@@ -68,6 +77,9 @@ async function onUpdateTariff() {
   formData.set('duration_days', tariffToEdit.value.duration_days);
   formData.set('price', tariffToEdit.value.price);
   formData.set('device_limit', tariffToEdit.value.device_limit);
+  for (let id of tariffToEdit.value.servers) {
+    formData.append('servers', id);
+  }
   if (tariffsEditPictureRef.value.files[0]) {
     formData.append('picture', tariffsEditPictureRef.value.files[0]);
   }
@@ -87,8 +99,13 @@ async function onTariffPictureChange() {
   tariffAddPictureUrl.value = URL.createObjectURL(tariffsPictureRef.value.files[0]);
 }
 
+function onTariffEditPictureChange() {
+  tariffEditPictureUrl.value = URL.createObjectURL(tariffsEditPictureRef.value.files[0]);
+}
+
 onBeforeMount(async() => {
   await fetchTariffs();
+  await fetchServers();
 })
 
 
@@ -130,6 +147,11 @@ onBeforeMount(async() => {
           </div>
         </div>
         <div class="col-auto">
+          <select class="form-select" multiple v-model="tariffToAdd.servers" style="height: 58px;">
+            <option v-for="server in servers" :value="server.id">{{ server.name }} ({{ server.country }})</option>
+          </select>
+        </div>
+        <div class="col-auto">
           <input class="form-control" type="file" ref="tariffsPictureRef" @change="onTariffPictureChange">
         </div>
         <div class="col-auto">
@@ -148,7 +170,7 @@ onBeforeMount(async() => {
           data-bs-toggle="modal" data-bs-target="#pictureModal">
       </div>
       <div class="me-4 text-muted">
-        {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр.
+        {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр. · {{ item.servers.length }} серв.
         <button class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
           data-bs-target="#editTariffModal">
           <i class="bi bi-pen-fill"></i>
@@ -196,13 +218,16 @@ onBeforeMount(async() => {
                 </div>
               </div>
               <div class="col-auto">
-                <input class="form-control" type="file" ref="tariffsEditPictureRef" @change="onTariffPictureChange">
+                <input class="form-control" type="file" ref="tariffsEditPictureRef" @change="onTariffEditPictureChange">
               </div>
               <div class="col-auto">
                 <img :src="tariffEditPictureUrl" style="max-width: 100px;" alt="">
               </div>
             </div>
-
+            <label class="form-label mt-2">Серверы</label>
+            <select class="form-select" multiple v-model="tariffToEdit.servers" size="8">
+              <option v-for="server in servers" :value="server.id">{{ server.name }} ({{ server.country }})</option>
+            </select>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
