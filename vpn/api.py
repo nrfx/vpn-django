@@ -3,6 +3,10 @@ from openpyxl.styles import Font
 from django.http import HttpResponse
 from django.utils import timezone
 
+import pyotp
+from django.core.cache import cache
+from rest_framework.permissions import BasePermission
+
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -21,7 +25,11 @@ from vpn.serializers import (
     PaymentSerializer,
 )
 
-
+class OTPRequired(BasePermission):
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated
+                    and cache.get(f'otp_good_{request.user.id}', False))
+    
 class TariffViewSet(ModelViewSet):
     queryset = Tariff.objects.all()
     serializer_class = TariffSerializer
@@ -29,7 +37,7 @@ class TariffViewSet(ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'get_stats'):
             return [AllowAny()]
-        return [IsAdminUser()]
+        return [IsAdminUser(), OTPRequired()]
     
     class StatsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
@@ -57,7 +65,7 @@ class SubscriptionViewSet(ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'get_stats'):
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), OTPRequired()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -103,7 +111,7 @@ class ServerViewSet(ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'get_photos', 'get_stats'):
             return [AllowAny()]
-        return [IsAdminUser()]
+        return [IsAdminUser(), OTPRequired()]
 
     @action(detail=True, methods=['GET'], url_path='photos')
     def get_photos(self, *args, **kwargs):
@@ -133,12 +141,17 @@ class ServerPhotoViewSet(ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve'):
             return [AllowAny()]
-        return [IsAdminUser()]
+        return [IsAdminUser(), OTPRequired()]
 
 class ProfileViewSet(ModelViewSet):
     queryset = Profile.objects.select_related('user').order_by('id')
     serializer_class = ProfileSerializer
     permission_classes = [IsAdminUser]
+
+    def get_permissions(self):
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return [IsAdminUser(), OTPRequired()]
+        return super().get_permissions()
 
     def perform_destroy(self, instance):
         # каскадное удаление 
@@ -154,6 +167,7 @@ class ProfileViewSet(ModelViewSet):
                 "username": request.user.username,
                 "role": request.user.profile.role,
                 "is_superuser": request.user.is_superuser,
+                "otp_good": cache.get(f'otp_good_{request.user.id}', False),
             })
         return Response(data)
 
@@ -192,6 +206,35 @@ class ProfileViewSet(ModelViewSet):
         return Response(serializer.data)
 
 
+    class OTPSerializer(serializers.Serializer):
+        key = serializers.CharField()
+
+    @action(detail=False, url_path='otp-login', methods=['POST'],
+            serializer_class=OTPSerializer, permission_classes=[IsAuthenticated])
+    def otp_login(self, *args, **kwargs):
+        totp = pyotp.TOTP(self.request.user.profile.otp_key)
+
+        serializer = self.get_serializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+
+        success = False
+        if totp.verify(serializer.validated_data['key'], valid_window=1):
+            cache.set(f'otp_good_{self.request.user.id}', True, 300)
+            success = True
+
+        return Response({'success': success})
+
+    @action(detail=False, url_path='otp-status', permission_classes=[IsAuthenticated])
+    def get_otp_status(self, *args, **kwargs):
+        return Response({'otp_good': cache.get(f'otp_good_{self.request.user.id}', False)})
+
+    @action(detail=False, url_path='otp-url', permission_classes=[IsAuthenticated])
+    def get_otp_url(self, *args, **kwargs):
+        url = pyotp.TOTP(self.request.user.profile.otp_key).provisioning_uri(
+            name=self.request.user.username, issuer_name="vvultura VPN")
+        return Response({'url': url})
+
+
 class PaymentViewSet(ModelViewSet):
     queryset = Payment.objects.select_related('user', 'subscription__tariff')
     serializer_class = PaymentSerializer
@@ -200,7 +243,7 @@ class PaymentViewSet(ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'get_stats', 'export_excel'):
             return [AllowAny()]
-        return [IsAdminUser()]
+        return [IsAdminUser(), OTPRequired()]
 
     def get_queryset(self):
         qs = super().get_queryset()

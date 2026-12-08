@@ -17,7 +17,7 @@ const subscriptionToEdit = ref({})
 const loading = ref(false)
 
 const profileStore = useProfileStore();
-const { isSuperuser } = storeToRefs(profileStore);
+const { isSuperuser, otpGood } = storeToRefs(profileStore);
 const filters = ref({ user: "", tariff: "", is_active: "" });
 
 function applyFilters() {
@@ -119,7 +119,7 @@ onBeforeMount(async () => {
 
     <form @submit.prevent.stop="onSubscriptionAdd">
       <div class="row g-2">
-        <div class="col" v-if="isSuperuser">
+        <div class="col" v-if="isSuperuser && otpGood">
           <div class="form-floating">
             <select class="form-select" id="subUser" v-model="subscriptionToAdd.user">
               <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
@@ -161,7 +161,7 @@ onBeforeMount(async () => {
     </div>
 
     <div class="row g-2 mt-3">
-      <div class="col" v-if="isSuperuser">
+      <div class="col" v-if="isSuperuser && otpGood">
         <select class="form-select" v-model="filters.user" @change="applyFilters">
           <option value="">Все пользователи</option>
           <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
@@ -227,7 +227,7 @@ onBeforeMount(async () => {
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <div class="form-floating mb-2" v-if="isSuperuser">
+            <div class="form-floating mb-2" v-if="isSuperuser && otpGood">
               <select class="form-select" id="editSubUser" v-model="subscriptionToEdit.user">
                 <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
               </select>

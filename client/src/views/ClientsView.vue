@@ -6,7 +6,7 @@ import { storeToRefs } from "pinia";
 import useProfileStore from "../stores/profileStore";
 
 const profileStore = useProfileStore();
-const { isSuperuser } = storeToRefs(profileStore);
+const { isSuperuser, otpGood } = storeToRefs(profileStore);
 
 const roles = [
   { value: 0, label: "Пользователь" },
@@ -84,7 +84,7 @@ onBeforeMount(async () => {
 <template>
   <div class="container-fluid py-3">
 
-    <form @submit.prevent.stop="onClientAdd" v-if="isSuperuser">
+    <form @submit.prevent.stop="onClientAdd" v-if="isSuperuser && otpGood">
       <div class="row g-2">
         <div class="col">
           <div class="form-floating">
@@ -152,11 +152,11 @@ onBeforeMount(async () => {
       </div>
       <div class="me-4 text-muted">
         {{ client.balance }} ₽ · {{ roleLabel(client.role) }}
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onClientEditClick(client)"
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onClientEditClick(client)"
           data-bs-toggle="modal" data-bs-target="#editClientModal">
           <i class="bi bi-pen-fill"></i>
         </button>
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onClientRemoveClick(client)">
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onClientRemoveClick(client)">
           <i class="bi bi-trash"></i>
         </button>
       </div>

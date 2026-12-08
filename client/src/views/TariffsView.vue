@@ -40,7 +40,7 @@ const tariffsFiltered = computed(() => {
 const loading = ref(false);
 
 const profileStore = useProfileStore();
-const { isSuperuser } = storeToRefs(profileStore);
+const { isSuperuser, otpGood } = storeToRefs(profileStore);
 
 async function fetchStats() {
   const r = await axios.get("/api/tariffs/stats/");
@@ -142,7 +142,7 @@ onBeforeMount(async() => {
 <template>
   <div class="container-fluid py-3">
 
-    <form @submit.prevent.stop="onTariffAdd" v-if="isSuperuser">
+    <form @submit.prevent.stop="onTariffAdd" v-if="isSuperuser && otpGood">
       <div class="row">
         <div class="col">
           <div class="form-floating">
@@ -214,11 +214,11 @@ onBeforeMount(async() => {
       </div>
       <div class="me-4 text-muted">
         {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр. · {{ item.servers.length }} серв.
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
           data-bs-target="#editTariffModal">
           <i class="bi bi-pen-fill"></i>
         </button>
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onTariffRemoveClick(item)">
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onTariffRemoveClick(item)">
           <i class="bi bi-trash"></i>
         </button>
       </div>

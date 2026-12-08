@@ -23,7 +23,7 @@ const paymentToEdit = ref({})
 const loading = ref(false)
 
 const profileStore = useProfileStore();
-const { isSuperuser } = storeToRefs(profileStore);
+const { isSuperuser, otpGood } = storeToRefs(profileStore);
 const tariffs = ref([]);
 const filters = ref({ user: "", status: "", tariff: "" });
 
@@ -141,7 +141,7 @@ onBeforeMount(async () => {
 <template>
   <div class="container-fluid py-3">
 
-    <form @submit.prevent.stop="onPaymentAdd" v-if="isSuperuser">
+    <form @submit.prevent.stop="onPaymentAdd" v-if="isSuperuser && otpGood">
       <div class="row g-2">
         <div class="col">
           <div class="form-floating">
@@ -228,11 +228,11 @@ onBeforeMount(async () => {
         <span class="badge ms-2" :class="statusOf(payment.status)?.badge">
           {{ statusOf(payment.status)?.label }}
         </span>
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onPaymentEditClick(payment)"
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onPaymentEditClick(payment)"
           data-bs-toggle="modal" data-bs-target="#editPaymentModal">
           <i class="bi bi-pen-fill"></i>
         </button>
-        <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onPaymentRemoveClick(payment)">
+        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onPaymentRemoveClick(payment)">
           <i class="bi bi-trash"></i>
         </button>
       </div>

@@ -1,3 +1,4 @@
+import pyotp
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
@@ -76,6 +77,7 @@ class Profile(models.Model):
     balance = models.DecimalField('Баланс', max_digits=8, decimal_places=2, default=0)
     role = models.IntegerField('Роль', choices=Role.choices, default=Role.USER)
     picture = models.ImageField("Изображение", null=True, blank=True, upload_to="profile")
+    otp_key = models.CharField("Ключ 2FA", max_length=32, default=pyotp.random_base32)
 
     class Meta:
         verbose_name = 'Профиль'
