@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onBeforeMount, ref} from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie';
 import { storeToRefs } from "pinia";
@@ -25,6 +25,17 @@ const tariffEditPictureUrl = ref();
 const pictureToShow = ref();
 const servers = ref([]);
 const stats = ref({});
+const search = ref("");
+const priceTo = ref("");
+const devicesFrom = ref("");
+
+const tariffsFiltered = computed(() => {
+  return tariffs.value.filter(t =>
+    (t.name + " " + t.duration_days).toLowerCase().includes(search.value.toLowerCase())
+    && (priceTo.value === "" || Number(t.price) <= priceTo.value)
+    && (devicesFrom.value === "" || t.device_limit >= devicesFrom.value)
+  )
+})
 
 const loading = ref(false);
 
@@ -183,7 +194,19 @@ onBeforeMount(async() => {
       от {{ stats.min }} до {{ stats.max }} ₽
     </div>
     
-    <div v-for="item in tariffs" class="d-flex align-items-center border rounded p-3 mt-3">
+    <div class="row g-2 mt-1">
+      <div class="col">
+        <input type="text" class="form-control" placeholder="Поиск по названию" v-model="search">
+      </div>
+      <div class="col-auto">
+        <input type="number" class="form-control" placeholder="Цена до" v-model="priceTo">
+      </div>
+      <div class="col-auto">
+        <input type="number" class="form-control" placeholder="Устройств от" v-model="devicesFrom">
+      </div>
+    </div>
+
+    <div v-for="item in tariffsFiltered" class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1 fs-5">{{ item.name }}</div>
       <div v-show="item.picture" class="me-2">
         <img :src="item.picture" style="max-width: 100px; cursor: pointer;" alt="" @click="pictureToShow = item.picture"

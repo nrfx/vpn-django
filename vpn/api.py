@@ -56,6 +56,8 @@ class SubscriptionViewSet(ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        tariff = self.request.query_params.get('tariff')
+        is_active = self.request.query_params.get('is_active')
 
         if not self.request.user.is_authenticated:
             return qs.none()
@@ -66,6 +68,11 @@ class SubscriptionViewSet(ModelViewSet):
                 qs = qs.filter(user=user_id)
         else:
             qs = qs.filter(user=self.request.user)
+
+        if tariff:
+            qs = qs.filter(tariff=tariff)
+        if is_active:
+            qs = qs.filter(is_active=(is_active == 'true'))
 
         return qs
 
@@ -202,6 +209,14 @@ class PaymentViewSet(ModelViewSet):
                 qs = qs.filter(user=user_id)
         else:
             qs = qs.filter(user=self.request.user)
+
+        status = self.request.query_params.get('status')
+        tariff = self.request.query_params.get('tariff')
+
+        if status:
+            qs = qs.filter(status=status)
+        if tariff:
+            qs = qs.filter(subscription__tariff=tariff)
 
         return qs
 

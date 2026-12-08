@@ -24,7 +24,14 @@ const loading = ref(false)
 
 const profileStore = useProfileStore();
 const { isSuperuser } = storeToRefs(profileStore);
-const filterUser = ref("");
+const tariffs = ref([]);
+const filters = ref({ user: "", status: "", tariff: "" });
+
+function applyFilters() {
+  page.value = 0;
+  fetchPayments();
+  fetchStats();
+}
 
 const page = ref(0);
 const pageItemsCount = 10;
@@ -44,21 +51,28 @@ function formatDate(value) {
 }
 
 async function fetchStats() {
-  const r = await axios.get("/api/payments/stats/");
+  const r = await axios.get("/api/payments/stats/", {
+    params: { user: filters.value.user, status: filters.value.status, tariff: filters.value.tariff }
+  });
   stats.value = r.data;
+}
+
+async function fetchTariffs() {
+  const r = await axios.get("/api/tariffs/");
+  tariffs.value = r.data;
 }
 
 async function fetchPayments() {
   loading.value = true
   const r = await axios.get("/api/payments/",{
-    params: { page: page.value + 1, user: filterUser.value }
+    params: { page: page.value + 1, user: filters.value.user, status: filters.value.status, tariff: filters.value.tariff }
   })
   payments.value = r.data.results
   count.value = r.data.count
   loading.value = false
 }
 
-watch([page, filterUser], () => {
+watch(page, () => {
   fetchPayments()
 })
 
@@ -108,7 +122,7 @@ onBeforeMount(async () => {
   if (isSuperuser.value) {
     fetchClients()
   }
-  await Promise.all([fetchPayments(), fetchSubscriptions(), fetchStats()])
+  await Promise.all([fetchPayments(), fetchSubscriptions(), fetchStats(), fetchTariffs()])
 })
 </script>
 
@@ -164,12 +178,25 @@ onBeforeMount(async () => {
       успешных {{ stats.success }}
     </div>
     
-    <div v-if="isSuperuser" class="mt-3">
-      Пользователь:
-      <select class="form-select" v-model="filterUser" @change="page = 0">
-        <option value="">Все пользователи</option>
-        <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-      </select>
+    <div class="row g-2 mt-3">
+      <div class="col" v-if="isSuperuser">
+        <select class="form-select" v-model="filters.user" @change="applyFilters">
+          <option value="">Все пользователи</option>
+          <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+        </select>
+      </div>
+      <div class="col">
+        <select class="form-select" v-model="filters.status" @change="applyFilters">
+          <option value="">Все статусы</option>
+          <option v-for="status in statuses" :value="status.value">{{ status.label }}</option>
+        </select>
+      </div>
+      <div class="col">
+        <select class="form-select" v-model="filters.tariff" @change="applyFilters">
+          <option value="">Все тарифы</option>
+          <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
+        </select>
+      </div>
     </div>
 
     <div v-for="payment in payments"

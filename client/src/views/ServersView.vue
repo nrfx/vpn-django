@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount, watch } from 'vue'
+import { ref, onBeforeMount, watch, computed } from 'vue'
 import axios from "axios"
 import { storeToRefs } from "pinia";
 import useProfileStore from "../stores/profileStore";
@@ -19,6 +19,19 @@ const albumServer = ref({});
 const albumPhotos = ref([]);
 const albumPictureRef = ref();
 const stats = ref({});
+const search = ref("");
+const filterProtocol = ref("");
+const filterCountry = ref("");
+const filterActive = ref("");
+
+const serversFiltered = computed(() => {
+  return servers.value.filter(s =>
+    (s.name + " " + s.city + " " + s.ip_address).toLowerCase().includes(search.value.toLowerCase())
+    && (filterProtocol.value == "" || s.protocol == filterProtocol.value)
+    && (filterCountry.value == "" || s.country == filterCountry.value)
+    && (filterActive.value == "" || s.is_active == filterActive.value)
+  )
+})
 
 async function fetchStats() {
   const r = await axios.get("/api/servers/stats/");
@@ -193,7 +206,34 @@ onBeforeMount(async () => {
       стран: {{ stats.countries }}
     </div>
 
-    <div v-for="server in servers" class="d-flex align-items-center border rounded p-3 mt-3">
+    <div class="row g-2 mt-1">
+      <div class="col">
+        <input type="text" class="form-control" placeholder="Поиск по названию, городу, IP" v-model="search">
+      </div>
+      <div class="col-auto">
+        <select class="form-select" v-model="filterProtocol">
+          <option value="">Любой протокол</option>
+          <option value="vless">VLESS</option>
+          <option value="trojan">Trojan</option>
+          <option value="hysteria2">Hysteria2</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <select class="form-select" v-model="filterCountry">
+          <option value="">Любая страна</option>
+          <option v-for="server in servers" :value="server.country">{{ server.country }}</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <select class="form-select" v-model="filterActive">
+          <option value="">Любые</option>
+          <option :value="true">Работает</option>
+          <option :value="false">Отключён</option>
+        </select>
+      </div>
+    </div>
+
+    <div v-for="server in serversFiltered" class="d-flex align-items-center border rounded p-3 mt-3">
     <div v-show="server.picture" class="me-3">
       <img :src="server.picture" style="max-height: 40px; cursor: pointer;" alt=""
            @click="pictureToShow = server.picture"

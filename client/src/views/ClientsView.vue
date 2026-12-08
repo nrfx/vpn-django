@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeMount, ref } from 'vue'
+import { onBeforeMount, ref, computed } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie'
 import { storeToRefs } from "pinia";
@@ -22,6 +22,15 @@ const clientToAdd = ref(emptyClient())
 const clientToEdit = ref({})
 const loading = ref(false)
 const stats = ref({});
+const search = ref("");
+const filterRole = ref("");
+
+const clientsFiltered = computed(() => {
+  return clients.value.filter(c =>
+    (c.username + " " + c.email).toLowerCase().includes(search.value.toLowerCase())
+    && (filterRole.value === "" || c.role == filterRole.value)
+  )
+})
 
 async function fetchStats() {
   const r = await axios.get("/api/profile/stats/");
@@ -123,7 +132,19 @@ onBeforeMount(async () => {
       админов: {{ stats.admins }}
     </div>
 
-    <div v-for="client in clients"
+    <div class="row g-2 mt-1">
+      <div class="col">
+        <input type="text" class="form-control" placeholder="Поиск по логину или email" v-model="search">
+      </div>
+      <div class="col-auto">
+        <select class="form-select" v-model="filterRole">
+          <option value="">Все роли</option>
+          <option v-for="role in roles" :value="role.value">{{ role.label }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div v-for="client in clientsFiltered"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1">
         <div class="fs-5">{{ client.username }}</div>

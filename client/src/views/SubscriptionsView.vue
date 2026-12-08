@@ -18,7 +18,13 @@ const loading = ref(false)
 
 const profileStore = useProfileStore();
 const { isSuperuser } = storeToRefs(profileStore);
-const filterUser = ref("");
+const filters = ref({ user: "", tariff: "", is_active: "" });
+
+function applyFilters() {
+  page.value = 0;
+  fetchSubscriptions();
+  fetchStats();
+}
 
 const page = ref(0);
 const pageItemsCount = 10;
@@ -35,14 +41,14 @@ function formatDate(value) {
 async function fetchSubscriptions() {
   loading.value = true
   const r = await axios.get("/api/subscriptions/",{
-    params: { page: page.value + 1, user: filterUser.value }
+    params: { page: page.value + 1, user: filters.value.user, tariff: filters.value.tariff, is_active: filters.value.is_active }
   })
   subscriptions.value = r.data.results
   count.value = r.data.count
   loading.value = false
 }
 
-watch([page, filterUser], () => {
+watch(page, () => {
   fetchSubscriptions()
 })
 
@@ -50,14 +56,10 @@ const stats = ref({});
 
 async function fetchStats() {
   const r = await axios.get("/api/subscriptions/stats/", {
-    params: { user: filterUser.value }
+    params: { user: filters.value.user, tariff: filters.value.tariff, is_active: filters.value.is_active }
   });
   stats.value = r.data;
 }
-
-watch(filterUser, () => {
-  fetchStats()
-})
 
 async function fetchClients() {
   const r = await axios.get("/api/profile/")
@@ -158,13 +160,28 @@ onBeforeMount(async () => {
       неактивных: {{ stats.inactive }}
     </div>
 
-    <div v-if="isSuperuser" class="mt-3">
-      <select class="form-select" v-model="filterUser" @change="page = 0">
-        <option value="">Все пользователи</option>
-        <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-      </select>
+    <div class="row g-2 mt-3">
+      <div class="col" v-if="isSuperuser">
+        <select class="form-select" v-model="filters.user" @change="applyFilters">
+          <option value="">Все пользователи</option>
+          <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+        </select>
+      </div>
+      <div class="col">
+        <select class="form-select" v-model="filters.tariff" @change="applyFilters">
+          <option value="">Все тарифы</option>
+          <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
+        </select>
+      </div>
+      <div class="col">
+        <select class="form-select" v-model="filters.is_active" @change="applyFilters">
+          <option value="">Любые</option>
+          <option value="true">Активные</option>
+          <option value="false">Неактивные</option>
+        </select>
+      </div>
     </div>
-    
+
     <div v-for="subscription in subscriptions"
       class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1 fs-5">
