@@ -1,3 +1,8 @@
+import openpyxl
+from openpyxl.styles import Font
+from django.http import HttpResponse
+from django.utils import timezone
+
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -193,7 +198,7 @@ class PaymentViewSet(ModelViewSet):
     pagination_class = pagination.PageNumberPagination
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve', 'get_stats'):
+        if self.action in ('list', 'retrieve', 'get_stats', 'export_excel'):
             return [AllowAny()]
         return [IsAdminUser()]
 
@@ -237,3 +242,38 @@ class PaymentViewSet(ModelViewSet):
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+
+    @action(detail=False, methods=["GET"], url_path="export-excel")
+    def export_excel(self, request, *args, **kwargs):
+        payments = self.get_queryset().order_by('-created_at')
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Платежи"
+
+        ws.append(["№", "Клиент", "Тариф", "Сумма", "Статус", "Дата"])
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+
+        total = 0
+        for payment in payments:
+            ws.append([
+                payment.id,
+                payment.user.username,
+                payment.subscription.tariff.name if payment.subscription else "Без подписки",
+                float(payment.amount),
+                payment.get_status_display(),
+                timezone.localtime(payment.created_at).strftime("%d.%m.%Y %H:%M"),
+            ])
+            total += payment.amount
+
+        ws.append([])
+        ws.append(["Всего платежей:", payments.count()])
+        ws.append(["Общая сумма:", float(total)])
+
+        response = HttpResponse(
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        response['Content-Disposition'] = 'attachment; filename=payments.xlsx'
+        wb.save(response)
+        return response
