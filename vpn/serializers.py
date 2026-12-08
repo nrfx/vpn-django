@@ -16,14 +16,25 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         if 'request' in self.context:
-            validated_data['user'] = self.context['request'].user
+            request = self.context['request']
+            # обычный юзер всегда создаёт для себя, админ — для выбранного (или для себя, если не выбрал)
+            if not request.user.is_superuser or 'user' not in validated_data:
+                validated_data['user'] = request.user
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'request' in self.context:
+            # менять владельца может только админ
+            if not self.context['request'].user.is_superuser:
+                validated_data.pop('user', None)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = Subscription
         fields = ['id', 'user', 'user_name', 'tariff', 'tariff_name',
                   'started_at', 'expires_at', 'is_active']
         read_only_fields = ['started_at']
+        extra_kwargs = {'user': {'required': False}}
 
 
 class ServerSerializer(serializers.ModelSerializer):
@@ -78,14 +89,29 @@ class ProfileSerializer(serializers.ModelSerializer):
 class PaymentSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.username', read_only=True)
     subscription_name = serializers.CharField(source='subscription.tariff.name', read_only=True, default=None)
-
+    subscription = serializers.PrimaryKeyRelatedField(
+        queryset=Subscription.objects.select_related('user', 'tariff'),
+        required=False, allow_null=True,
+    )
+    
     def create(self, validated_data):
         if 'request' in self.context:
-            validated_data['user'] = self.context['request'].user
+            request = self.context['request']
+            # обычный юзер всегда создаёт для себя, админ — для выбранного (или для себя, если не выбрал)
+            if not request.user.is_superuser or 'user' not in validated_data:
+                validated_data['user'] = request.user
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'request' in self.context:
+            # менять владельца может только админ
+            if not self.context['request'].user.is_superuser:
+                validated_data.pop('user', None)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = Payment
         fields = ['id', 'user', 'user_name', 'subscription', 'subscription_name',
                   'amount', 'status', 'created_at']
         read_only_fields = ['created_at']
+        extra_kwargs = {'user': {'required': False}}

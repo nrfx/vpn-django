@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+from django.contrib.auth.hashers import make_password
 from transliterate import translit
 
 from faker import Faker
@@ -15,6 +16,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         fake = Faker('ru_RU')
 
+        password = make_password("123")
         users = []
         for _ in tqdm(list(range(1000))):
             fio = fake.name()
@@ -22,7 +24,9 @@ class Command(BaseCommand):
             fio_translited = re.sub("['-]", "", fio_translited)
             fio_translited = fio_translited.replace(" ", "_")
 
+
             username = f"client_{fio_translited}"
+            email_username= f"{fio_translited}"
 
             splitted_name = fio.split(" ")
             if len(splitted_name) != 3:
@@ -32,12 +36,13 @@ class Command(BaseCommand):
             if User.objects.filter(username=username).exists():
                 continue
 
-            user = User.objects.create_user(
+            user = User.objects.create(
                 username=username,
-                email=f"{username}@yandex.ru",
+                email=f"{email_username}@yandex.ru",
                 first_name=first_name,
                 last_name=last_name,
-                password="123"
+                password=password,
+                
             )
 
             user.profile.balance = random.randint(0, 5000)

@@ -2,6 +2,8 @@
 import {computed, onBeforeMount, ref} from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie';
+import { storeToRefs } from "pinia";
+import useProfileStore from "../stores/profileStore";
 
 onBeforeMount(() => {
   axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
@@ -24,6 +26,9 @@ const pictureToShow = ref();
 const servers = ref([]);
 
 const loading = ref(false);
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
 
 
 async function fetchTariffs() {
@@ -117,7 +122,7 @@ onBeforeMount(async() => {
 <template>
   <div class="container-fluid py-3">
 
-    <form @submit.prevent.stop="onTariffAdd">
+    <form @submit.prevent.stop="onTariffAdd" v-if="isSuperuser">
       <div class="row">
         <div class="col">
           <div class="form-floating">
@@ -171,11 +176,11 @@ onBeforeMount(async() => {
       </div>
       <div class="me-4 text-muted">
         {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр. · {{ item.servers.length }} серв.
-        <button class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
+        <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
           data-bs-target="#editTariffModal">
           <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-sm btn-outline-danger ms-2" @click="onTariffRemoveClick(item)">
+        <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onTariffRemoveClick(item)">
           <i class="bi bi-trash"></i>
         </button>
       </div>

@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeMount, ref } from 'vue'
+import { onBeforeMount, ref, computed, watch } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie'
 import { storeToRefs } from "pinia";
@@ -26,6 +26,14 @@ const profileStore = useProfileStore();
 const { isSuperuser } = storeToRefs(profileStore);
 const filterUser = ref("");
 
+const page = ref(0);
+const pageItemsCount = 10;
+const count = ref(0);
+
+const pagesCount = computed(() => {
+  return Math.ceil(count.value / pageItemsCount)
+})
+
 function statusOf(value) {
   return statuses.find(s => s.value === value)
 }
@@ -37,11 +45,16 @@ function formatDate(value) {
 async function fetchPayments() {
   loading.value = true
   const r = await axios.get("/api/payments/",{
-    params: { user: filterUser.value }
+    params: { page: page.value + 1, user: filterUser.value }
   })
-  payments.value = r.data
+  payments.value = r.data.results
+  count.value = r.data.count
   loading.value = false
 }
+
+watch([page, filterUser], () => {
+  fetchPayments()
+})
 
 async function fetchClients() {
   const r = await axios.get("/api/profile/")
@@ -50,7 +63,7 @@ async function fetchClients() {
 
 async function fetchSubscriptions() {
   const r = await axios.get("/api/subscriptions/")
-  subscriptions.value = r.data
+  subscriptions.value = r.data.results
 }
 
 async function onPaymentAdd() {
@@ -64,8 +77,8 @@ function onPaymentEditClick(payment) {
 }
 
 async function onPaymentUpdate() {
-  const { id, subscription, amount, status } = paymentToEdit.value
-  await axios.put(`/api/payments/${id}/`, { subscription, amount, status })
+  const { id, user, subscription, amount, status } = paymentToEdit.value
+  await axios.put(`/api/payments/${id}/`, { user, subscription, amount, status })
   await fetchPayments()
 }
 
@@ -75,17 +88,34 @@ async function onPaymentRemoveClick(payment) {
   await fetchPayments()
 }
 
+watch(isSuperuser, () => {
+  if (isSuperuser.value) {
+    fetchClients()
+  }
+})
+
 onBeforeMount(async () => {
   axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken")
-  await Promise.all([fetchPayments(), fetchClients(), fetchSubscriptions()])
+  if (isSuperuser.value) {
+    fetchClients()
+  }
+  await Promise.all([fetchPayments(), fetchSubscriptions()])
 })
 </script>
 
 <template>
   <div class="container-fluid py-3">
 
-    <form @submit.prevent.stop="onPaymentAdd">
+    <form @submit.prevent.stop="onPaymentAdd" v-if="isSuperuser">
       <div class="row g-2">
+        <div class="col">
+          <div class="form-floating">
+            <select class="form-select" id="payUser" v-model="paymentToAdd.user">
+              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+            </select>
+            <label for="payUser">Клиент</label>
+          </div>
+        </div>
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="paySubscription" v-model="paymentToAdd.subscription">
@@ -119,7 +149,8 @@ onBeforeMount(async () => {
     </form>
 
     <div v-if="isSuperuser" class="mt-3">
-      <select class="form-select" v-model="filterUser" @change="fetchPayments">
+      Пользователь:
+      <select class="form-select" v-model="filterUser" @change="page = 0">
         <option value="">Все пользователи</option>
         <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
       </select>
@@ -138,15 +169,33 @@ onBeforeMount(async () => {
         <span class="badge ms-2" :class="statusOf(payment.status)?.badge">
           {{ statusOf(payment.status)?.label }}
         </span>
-        <button class="btn btn-sm btn-outline-success ms-2" @click="onPaymentEditClick(payment)"
+        <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onPaymentEditClick(payment)"
           data-bs-toggle="modal" data-bs-target="#editPaymentModal">
           <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-sm btn-outline-danger ms-2" @click="onPaymentRemoveClick(payment)">
+        <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onPaymentRemoveClick(payment)">
           <i class="bi bi-trash"></i>
         </button>
       </div>
     </div>
+
+    <nav class="mt-3" aria-label="Page navigation example">
+      <ul class="pagination justify-content-center">
+        <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
+          <a class="page-link" href="#">Назад</a>
+        </li>
+
+        <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
+        <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
+        <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
+        <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
+        <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
+
+        <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
+          <a class="page-link" href="#" @click="page += 1">Вперед</a>
+        </li>
+      </ul>
+    </nav>
 
     <div class="modal fade" id="editPaymentModal" tabindex="-1">
       <div class="modal-dialog">

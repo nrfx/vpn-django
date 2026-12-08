@@ -1,6 +1,11 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, watch } from 'vue'
 import axios from "axios"
+import { storeToRefs } from "pinia";
+import useProfileStore from "../stores/profileStore";
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
 
 const servers = ref([]);
 const serverToAdd = ref({ protocol: "vless", is_active: true });
@@ -117,7 +122,7 @@ onBeforeMount(async () => {
 <template>
   <div class="container-fluid py-3">
     <h1>Серверы</h1>
-    <form @submit.prevent.stop="onServerAdd">
+    <form @submit.prevent.stop="onServerAdd" v-if="isSuperuser">
     <div class="row g-2 align-items-center">
       <div class="col">
         <div class="form-floating">
@@ -191,11 +196,11 @@ onBeforeMount(async () => {
               data-bs-target="#albumModal">
               <i class="bi bi-images"></i>
       </button>
-      <button class="btn btn-sm btn-outline-success ms-2" @click="onServerEditClick(server)"
+      <button v-if="isSuperuser" class="btn btn-sm btn-outline-success ms-2" @click="onServerEditClick(server) "
               data-bs-toggle="modal" data-bs-target="#editServerModal">
         <i class="bi bi-pen-fill"></i>
       </button>
-      <button class="btn btn-sm btn-outline-danger ms-2" @click="onServerRemoveClick(server)">
+      <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger ms-2" @click="onServerRemoveClick(server)">
         <i class="bi bi-trash"></i>
       </button>
     </div>
@@ -271,7 +276,7 @@ onBeforeMount(async () => {
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
-            <form @submit.prevent.stop="onAlbumPhotoAdd">
+            <form @submit.prevent.stop="onAlbumPhotoAdd" v-if="isSuperuser">
               <div class="row g-2">
                 <div class="col">
                   <input class="form-control" type="file" accept="image/*" ref="albumPictureRef" required>
@@ -285,7 +290,7 @@ onBeforeMount(async () => {
             <div class="row g-2 mt-1">
               <div class="col-3" v-for="photo in albumPhotos">
                 <img :src="photo.picture" class="img-fluid rounded" alt="">
-                <button class="btn btn-sm btn-outline-danger mt-1" @click="onAlbumPhotoRemove(photo)">
+                <button v-if="isSuperuser" class="btn btn-sm btn-outline-danger mt-1" @click="onAlbumPhotoRemove(photo)">
                   <i class="bi bi-trash"></i>
                 </button>
               </div>

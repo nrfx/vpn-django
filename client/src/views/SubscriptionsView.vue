@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeMount, ref } from 'vue'
+import { onBeforeMount, ref, computed, watch } from 'vue'
 import axios from "axios"
 import Cookies from 'js-cookie'
 import { storeToRefs } from "pinia";
@@ -20,6 +20,14 @@ const profileStore = useProfileStore();
 const { isSuperuser } = storeToRefs(profileStore);
 const filterUser = ref("");
 
+const page = ref(0);
+const pageItemsCount = 10;
+const count = ref(0);
+
+const pagesCount = computed(() => {
+  return Math.ceil(count.value / pageItemsCount)
+})
+
 function formatDate(value) {
   return new Date(value).toLocaleString("ru-RU")
 }
@@ -27,11 +35,16 @@ function formatDate(value) {
 async function fetchSubscriptions() {
   loading.value = true
   const r = await axios.get("/api/subscriptions/",{
-    params: { user: filterUser.value }
+    params: { page: page.value + 1, user: filterUser.value }
   })
-  subscriptions.value = r.data
+  subscriptions.value = r.data.results
+  count.value = r.data.count
   loading.value = false
 }
+
+watch([page, filterUser], () => {
+  fetchSubscriptions()
+})
 
 async function fetchClients() {
   const r = await axios.get("/api/profile/")
@@ -57,8 +70,8 @@ function onSubscriptionEditClick(subscription) {
 }
 
 async function onSubscriptionUpdate() {
-  const { id, tariff, expires_at, is_active } = subscriptionToEdit.value
-  await axios.put(`/api/subscriptions/${id}/`, { tariff, expires_at, is_active })
+  const { id, user, tariff, expires_at, is_active } = subscriptionToEdit.value
+  await axios.put(`/api/subscriptions/${id}/`, { user, tariff, expires_at, is_active })
   await fetchSubscriptions()
 }
 
@@ -68,9 +81,18 @@ async function onSubscriptionRemoveClick(subscription) {
   await fetchSubscriptions()
 }
 
+watch(isSuperuser, () => {
+  if (isSuperuser.value) {
+    fetchClients()
+  }
+})
+
 onBeforeMount(async () => {
   axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken")
-  await Promise.all([fetchSubscriptions(), fetchClients(), fetchTariffs()])
+  if (isSuperuser.value) {
+    fetchClients()
+  }
+  await Promise.all([fetchSubscriptions(), fetchTariffs()])
 })
 </script>
 
@@ -79,6 +101,14 @@ onBeforeMount(async () => {
 
     <form @submit.prevent.stop="onSubscriptionAdd">
       <div class="row g-2">
+        <div class="col" v-if="isSuperuser">
+          <div class="form-floating">
+            <select class="form-select" id="subUser" v-model="subscriptionToAdd.user">
+              <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+            </select>
+            <label for="subUser">Клиент</label>
+          </div>
+        </div>
         <div class="col">
           <div class="form-floating">
             <select class="form-select" id="subTariff" v-model="subscriptionToAdd.tariff" required>
@@ -107,7 +137,7 @@ onBeforeMount(async () => {
     </form>
 
     <div v-if="isSuperuser" class="mt-3">
-      <select class="form-select" v-model="filterUser" @change="fetchSubscriptions">
+      <select class="form-select" v-model="filterUser" @change="page = 0">
         <option value="">Все пользователи</option>
         <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
       </select>
@@ -133,6 +163,23 @@ onBeforeMount(async () => {
       </div>
     </div>
 
+    <nav class="mt-3" aria-label="Page navigation example">
+      <ul class="pagination justify-content-center">
+        <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
+          <a class="page-link" href="#">Назад</a>
+        </li>
+
+        <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
+        <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
+        <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
+        <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
+        <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
+
+        <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
+          <a class="page-link" href="#" @click="page += 1">Вперед</a>
+        </li>
+      </ul>
+    </nav>
     <div class="modal fade" id="editSubscriptionModal" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
@@ -141,7 +188,7 @@ onBeforeMount(async () => {
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <div class="form-floating mb-2">
+            <div class="form-floating mb-2" v-if="isSuperuser">
               <select class="form-select" id="editSubUser" v-model="subscriptionToEdit.user">
                 <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
               </select>

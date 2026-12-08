@@ -5,7 +5,7 @@ import useProfileStore from "./stores/profileStore";
 
 const profileStore = useProfileStore();
 const {
-  isAutenticated, userName
+  isAutenticated, userName, isSuperuser
 } = storeToRefs(profileStore);
 
 async function onLogoutButtonClick() {
@@ -31,7 +31,7 @@ onBeforeMount(() => {
             <li class="nav-item">
               <router-link class="nav-link" to="/subscriptions">Подписки</router-link>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" v-if="isSuperuser">
               <router-link class="nav-link" to="/clients">Клиенты</router-link>
             </li>
             <li class="nav-item">
@@ -43,7 +43,7 @@ onBeforeMount(() => {
             <li class="nav-item">
               <router-link class="nav-link" to="/payments">Платежи</router-link>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" v-if="isSuperuser">
               <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                 aria-expanded="false">
                 Пользователь
