@@ -24,12 +24,17 @@ const tariffsEditPictureRef = ref();
 const tariffEditPictureUrl = ref();
 const pictureToShow = ref();
 const servers = ref([]);
+const stats = ref({});
 
 const loading = ref(false);
 
 const profileStore = useProfileStore();
 const { isSuperuser } = storeToRefs(profileStore);
 
+async function fetchStats() {
+  const r = await axios.get("/api/tariffs/stats/");
+  stats.value = r.data;
+}
 
 async function fetchTariffs() {
   loading.value = true;
@@ -67,6 +72,7 @@ async function onTariffAdd() {
     }
   });
   await fetchTariffs();
+  await fetchStats();
   tariffToAdd.value = { name: "", duration_days: 30, price: "", device_limit: 1, servers: [] };
 }
 
@@ -92,12 +98,14 @@ async function onUpdateTariff() {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
   await fetchTariffs();
+  await fetchStats();
 }
 async function onTariffRemoveClick(tariff) {
   if (!confirm(`Удалить тариф ${tariff.name}?`)) return
   console.log("remove", tariff)
   await axios.delete(`/api/tariffs/${tariff.id}/`);
   await fetchTariffs(); 
+  await fetchStats();
 }
 
 async function onTariffPictureChange() {
@@ -111,6 +119,7 @@ function onTariffEditPictureChange() {
 onBeforeMount(async() => {
   await fetchTariffs();
   await fetchServers();
+  await fetchStats();
 })
 
 
@@ -168,6 +177,12 @@ onBeforeMount(async() => {
       </div>
     </form>
 
+    <div class="text-muted mt-3">
+      Тарифов: {{ stats.count }} ·
+      средняя цена: {{ stats.avg?.toFixed(2) }} ₽ ·
+      от {{ stats.min }} до {{ stats.max }} ₽
+    </div>
+    
     <div v-for="item in tariffs" class="d-flex align-items-center border rounded p-3 mt-3">
       <div class="flex-grow-1 fs-5">{{ item.name }}</div>
       <div v-show="item.picture" class="me-2">

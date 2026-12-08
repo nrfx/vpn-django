@@ -29,6 +29,7 @@ const filterUser = ref("");
 const page = ref(0);
 const pageItemsCount = 10;
 const count = ref(0);
+const stats = ref({});
 
 const pagesCount = computed(() => {
   return Math.ceil(count.value / pageItemsCount)
@@ -40,6 +41,11 @@ function statusOf(value) {
 
 function formatDate(value) {
   return new Date(value).toLocaleString("ru-RU")
+}
+
+async function fetchStats() {
+  const r = await axios.get("/api/payments/stats/");
+  stats.value = r.data;
 }
 
 async function fetchPayments() {
@@ -70,6 +76,7 @@ async function onPaymentAdd() {
   await axios.post("/api/payments/", { ...paymentToAdd.value })
   paymentToAdd.value = emptyPayment()
   await fetchPayments()
+  await fetchStats();
 }
 
 function onPaymentEditClick(payment) {
@@ -80,12 +87,14 @@ async function onPaymentUpdate() {
   const { id, user, subscription, amount, status } = paymentToEdit.value
   await axios.put(`/api/payments/${id}/`, { user, subscription, amount, status })
   await fetchPayments()
+  await fetchStats();
 }
 
 async function onPaymentRemoveClick(payment) {
   if (!confirm(`Удалить платёж ${payment.user_name} на ${payment.amount} ₽?`)) return
   await axios.delete(`/api/payments/${payment.id}/`)
   await fetchPayments()
+  await fetchStats();
 }
 
 watch(isSuperuser, () => {
@@ -99,7 +108,7 @@ onBeforeMount(async () => {
   if (isSuperuser.value) {
     fetchClients()
   }
-  await Promise.all([fetchPayments(), fetchSubscriptions()])
+  await Promise.all([fetchPayments(), fetchSubscriptions(), fetchStats()])
 })
 </script>
 
@@ -148,6 +157,13 @@ onBeforeMount(async () => {
       </div>
     </form>
 
+    <div class="text-muted mt-3">
+      Платежей: {{ stats.count }} ·
+      сумма: {{ stats.total ?? 0 }} ₽ ·
+      средний платеж: {{ stats.avg?.toFixed(2) }} ₽ ·
+      успешных {{ stats.success }}
+    </div>
+    
     <div v-if="isSuperuser" class="mt-3">
       Пользователь:
       <select class="form-select" v-model="filterUser" @change="page = 0">

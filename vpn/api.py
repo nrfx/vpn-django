@@ -2,10 +2,11 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAdminUser, IsAuthenticatedOrReadOnly, IsAuthenticated, AllowAny
-from rest_framework import pagination, filters
+from rest_framework import pagination, serializers
 from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 from django.middleware.csrf import get_token
 from vpn.models import Tariff, Subscription, Server, ServerPhoto, Profile, Payment
+from django.db.models import Avg, Count, Max, Min, Sum, Q
 from vpn.serializers import (
     TariffSerializer,
     SubscriptionSerializer,
@@ -21,10 +22,26 @@ class TariffViewSet(ModelViewSet):
     serializer_class = TariffSerializer
 
     def get_permissions(self):
-        # смотреть могут все, менять только админ
-        if self.action in ('list', 'retrieve'):
+        if self.action in ('list', 'retrieve', 'get_stats'):
             return [AllowAny()]
         return [IsAdminUser()]
+    
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg = serializers.FloatField()
+        max = serializers.FloatField()
+        min = serializers.FloatField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            avg=Avg("price"),
+            max=Max("price"),
+            min=Min("price"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 
 class SubscriptionViewSet(ModelViewSet):
@@ -33,8 +50,7 @@ class SubscriptionViewSet(ModelViewSet):
     pagination_class = pagination.PageNumberPagination
 
     def get_permissions(self):
-        # смотреть могут все (гость получит пустой список), менять — только вошедшие
-        if self.action in ('list', 'retrieve'):
+        if self.action in ('list', 'retrieve', 'get_stats'):
             return [AllowAny()]
         return [IsAuthenticated()]
 
@@ -53,13 +69,27 @@ class SubscriptionViewSet(ModelViewSet):
 
         return qs
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        active = serializers.IntegerField()
+        inactive = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            active=Count("id", filter=Q(is_active=True)),
+            inactive=Count("id", filter=Q(is_active=False)),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 class ServerViewSet(ModelViewSet):
     queryset = Server.objects.all()
     serializer_class = ServerSerializer
 
     def get_permissions(self):
-        # смотреть (и альбом тоже) могут все, менять только админ
-        if self.action in ('list', 'retrieve', 'get_photos'):
+        if self.action in ('list', 'retrieve', 'get_photos', 'get_stats'):
             return [AllowAny()]
         return [IsAdminUser()]
 
@@ -67,6 +97,21 @@ class ServerViewSet(ModelViewSet):
     def get_photos(self, *args, **kwargs):
         server = self.get_object()
         serializer = ServerPhotoSerializer(server.photos.all(), many=True, context={'request': self.request})
+        return Response(serializer.data)
+
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        active = serializers.IntegerField()
+        countries = serializers.IntegerField()
+    
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            active=Count("id", filter=Q(is_active=True)),
+            countries=Count("country", distinct=True),
+        )
+        serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
 
 class ServerPhotoViewSet(ModelViewSet):
@@ -81,7 +126,7 @@ class ServerPhotoViewSet(ModelViewSet):
 class ProfileViewSet(ModelViewSet):
     queryset = Profile.objects.select_related('user').order_by('id')
     serializer_class = ProfileSerializer
-    permission_classes = [IsAdminUser]  # клиентов видит и меняет только админ
+    permission_classes = [IsAdminUser]
 
     def perform_destroy(self, instance):
         # каскадное удаление 
@@ -116,6 +161,24 @@ class ProfileViewSet(ModelViewSet):
         django_logout(self.request)
         return Response()
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        total_balance = serializers.FloatField()
+        avg_balance = serializers.FloatField()
+        admins = serializers.IntegerField()
+
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            total_balance=Sum("balance"),
+            avg_balance=Avg("balance"),
+            admins=Count("id", filter=Q(user__is_superuser=True)),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 
 class PaymentViewSet(ModelViewSet):
     queryset = Payment.objects.select_related('user', 'subscription__tariff')
@@ -123,8 +186,7 @@ class PaymentViewSet(ModelViewSet):
     pagination_class = pagination.PageNumberPagination
 
     def get_permissions(self):
-        # смотреть могут все (гость получит пустой список), менять — только админ
-        if self.action in ('list', 'retrieve'):
+        if self.action in ('list', 'retrieve', 'get_stats'):
             return [AllowAny()]
         return [IsAdminUser()]
 
@@ -142,3 +204,21 @@ class PaymentViewSet(ModelViewSet):
             qs = qs.filter(user=self.request.user)
 
         return qs
+
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        total = serializers.FloatField()
+        avg = serializers.FloatField()
+        success = serializers.IntegerField()
+
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            total=Sum("amount"),
+            avg=Avg("amount"),
+            success=Count("id", filter=Q(status="success")),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)

@@ -18,6 +18,12 @@ const pictureToShow = ref();
 const albumServer = ref({});
 const albumPhotos = ref([]);
 const albumPictureRef = ref();
+const stats = ref({});
+
+async function fetchStats() {
+  const r = await axios.get("/api/servers/stats/");
+  stats.value = r.data;
+}
 
 async function fetchServers() {
   const r = await axios.get("/api/servers/");
@@ -42,6 +48,7 @@ async function onServerAdd() {
     }
   });
   await fetchServers();
+  await fetchStats();
   serverToAdd.value = { protocol: "vless", is_active: true };
 }
 
@@ -74,12 +81,14 @@ async function onUpdateServer() {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
   await fetchServers();
+  await fetchStats();
 }
 
 async function onServerRemoveClick(server) {
   if (!confirm(`Удалить сервер ${server.name}?`)) return
   await axios.delete(`/api/servers/${server.id}/`);
   await fetchServers();
+  await fetchStats();
 }
 
 async function fetchAlbum() {
@@ -114,6 +123,7 @@ async function onAlbumPhotoRemove(photo) {
 
 onBeforeMount(async () => {
   await fetchServers();
+  await fetchStats();
 })
 
 
@@ -176,6 +186,12 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
+
+    <div class="text-muted mt-3">
+      Серверов: {{ stats.count }} ·
+      работает: {{ stats.active }} ·
+      стран: {{ stats.countries }}
+    </div>
 
     <div v-for="server in servers" class="d-flex align-items-center border rounded p-3 mt-3">
     <div v-show="server.picture" class="me-3">

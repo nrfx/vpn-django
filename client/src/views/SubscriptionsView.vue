@@ -46,6 +46,19 @@ watch([page, filterUser], () => {
   fetchSubscriptions()
 })
 
+const stats = ref({});
+
+async function fetchStats() {
+  const r = await axios.get("/api/subscriptions/stats/", {
+    params: { user: filterUser.value }
+  });
+  stats.value = r.data;
+}
+
+watch(filterUser, () => {
+  fetchStats()
+})
+
 async function fetchClients() {
   const r = await axios.get("/api/profile/")
   clients.value = r.data
@@ -60,6 +73,7 @@ async function onSubscriptionAdd() {
   await axios.post("/api/subscriptions/", { ...subscriptionToAdd.value })
   subscriptionToAdd.value = emptySubscription()
   await fetchSubscriptions()
+  await fetchStats();
 }
 
 function onSubscriptionEditClick(subscription) {
@@ -73,12 +87,14 @@ async function onSubscriptionUpdate() {
   const { id, user, tariff, expires_at, is_active } = subscriptionToEdit.value
   await axios.put(`/api/subscriptions/${id}/`, { user, tariff, expires_at, is_active })
   await fetchSubscriptions()
+  await fetchStats();
 }
 
 async function onSubscriptionRemoveClick(subscription) {
   if (!confirm(`Удалить подписку ${subscription.user_name} ?`)) return
   await axios.delete(`/api/subscriptions/${subscription.id}/`)
   await fetchSubscriptions()
+  await fetchStats();
 }
 
 watch(isSuperuser, () => {
@@ -92,7 +108,7 @@ onBeforeMount(async () => {
   if (isSuperuser.value) {
     fetchClients()
   }
-  await Promise.all([fetchSubscriptions(), fetchTariffs()])
+  await Promise.all([fetchSubscriptions(), fetchTariffs(), fetchStats()])
 })
 </script>
 
@@ -135,6 +151,12 @@ onBeforeMount(async () => {
         </div>
       </div>
     </form>
+
+    <div class="text-muted mt-3">
+      Подписок: {{ stats.count }} ·
+      активных: {{ stats.active }} ·
+      неактивных: {{ stats.inactive }}
+    </div>
 
     <div v-if="isSuperuser" class="mt-3">
       <select class="form-select" v-model="filterUser" @change="page = 0">

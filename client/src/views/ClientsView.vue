@@ -21,6 +21,12 @@ const clients = ref([])
 const clientToAdd = ref(emptyClient())
 const clientToEdit = ref({})
 const loading = ref(false)
+const stats = ref({});
+
+async function fetchStats() {
+  const r = await axios.get("/api/profile/stats/");
+  stats.value = r.data;
+}
 
 function roleLabel(value) {
   return roles.find(r => r.value === value)?.label
@@ -37,6 +43,7 @@ async function onClientAdd() {
   await axios.post("/api/profile/", { ...clientToAdd.value })
   clientToAdd.value = emptyClient()
   await fetchClients()
+  await fetchStats();
 }
 
 function onClientEditClick(client) {
@@ -48,17 +55,20 @@ async function onClientUpdate() {
   const body = password ? { ...rest, password } : rest
   await axios.put(`/api/profile/${clientToEdit.value.id}/`, body)
   await fetchClients()
+  await fetchStats();
 }
 
 async function onClientRemoveClick(client) {
   if (!confirm(`Удалить клиента ${client.username} вместе с подписками и платежами?`)) return
   await axios.delete(`/api/profile/${client.id}/`)
   await fetchClients()
+  await fetchStats();
 }
 
 onBeforeMount(async () => {
   axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken")
   await fetchClients()
+  await fetchStats();
 })
 </script>
 
@@ -105,6 +115,13 @@ onBeforeMount(async () => {
         </div>
       </div>
     </form>
+
+    <div class="text-muted mt-3">
+      Клиентов: {{ stats.count }} ·
+      общий баланс: {{ stats.total_balance }} ₽ ·
+      средний баланс: {{ stats.avg_balance?.toFixed(2) }} ₽ ·
+      админов: {{ stats.admins }}
+    </div>
 
     <div v-for="client in clients"
       class="d-flex align-items-center border rounded p-3 mt-3">
