@@ -111,18 +111,6 @@ async function onPaymentRemoveClick(payment) {
   await fetchStats();
 }
 
-async function onExportClick() {
-  const r = await axios.get("/api/payments/export-excel/", {
-    params: { user: filters.value.user, status: filters.value.status, tariff: filters.value.tariff },
-    responseType: "blob",
-  });
-  const url = URL.createObjectURL(r.data);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "payments.xlsx";
-  link.click();
-}
-
 watch(isSuperuser, () => {
   if (isSuperuser.value) {
     fetchClients()
@@ -189,9 +177,9 @@ onBeforeMount(async () => {
       средний платеж: {{ stats.avg?.toFixed(2) }} ₽ ·
       успешных {{ stats.success }}
 
-      <button class="btn btn-outline-success" @click="onExportClick">
+      <a class="btn btn-outline-success" href="/api/payments/generate-excel/">
         <i class="bi bi-file-earmark-excel"></i> Скачать Excel
-      </button>
+      </a>      
     </div>
     
     <div class="row g-2 mt-3">

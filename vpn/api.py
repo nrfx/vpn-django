@@ -1,6 +1,5 @@
-import openpyxl
-from openpyxl.styles import Font
-from django.http import HttpResponse
+from openpyxl import Workbook
+from django.http import FileResponse
 from django.utils import timezone
 
 import pyotp
@@ -241,7 +240,7 @@ class PaymentViewSet(ModelViewSet):
     pagination_class = pagination.PageNumberPagination
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve', 'get_stats', 'export_excel'):
+        if self.action in ('list', 'retrieve', 'get_stats', 'generate_excel'):
             return [AllowAny()]
         return [IsAdminUser(), OTPRequired()]
 
@@ -286,37 +285,29 @@ class PaymentViewSet(ModelViewSet):
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
 
-    @action(detail=False, methods=["GET"], url_path="export-excel")
-    def export_excel(self, request, *args, **kwargs):
+    @action(methods=['GET'], detail=False, url_path='generate-excel')
+    def generate_excel(self, request, *args, **kwargs):
+        wb = Workbook()
+        ws = wb.active
         payments = self.get_queryset().order_by('-created_at')
 
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Платежи"
-
-        ws.append(["№", "Клиент", "Тариф", "Сумма", "Статус", "Дата"])
-        for cell in ws[1]:
-            cell.font = Font(bold=True)
-
-        total = 0
         for payment in payments:
             ws.append([
-                payment.id,
                 payment.user.username,
                 payment.subscription.tariff.name if payment.subscription else "Без подписки",
                 float(payment.amount),
                 payment.get_status_display(),
                 timezone.localtime(payment.created_at).strftime("%d.%m.%Y %H:%M"),
             ])
-            total += payment.amount
 
-        ws.append([])
-        ws.append(["Всего платежей:", payments.count()])
-        ws.append(["Общая сумма:", float(total)])
+        import io
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
 
-        response = HttpResponse(
-            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response = FileResponse(
+            buffer,
+            as_attachment=True,
+            filename="Выгрузка.xlsx"
         )
-        response['Content-Disposition'] = 'attachment; filename=payments.xlsx'
-        wb.save(response)
         return response
