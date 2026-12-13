@@ -111,7 +111,9 @@ async function fetchAlbum() {
 
 async function onAlbumClick(server) {
   albumServer.value = server;
-  albumPictureRef.value.value = "";
+  if (albumPictureRef.value) {
+    albumPictureRef.value.value = "";
+  }
   await fetchAlbum();
 }
 
