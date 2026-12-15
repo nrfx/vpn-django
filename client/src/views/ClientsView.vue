@@ -82,23 +82,28 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="container-fluid py-3">
+  <div class="vv-page">
+    <div>
+      <h1 class="vv-title">Клиенты</h1>
+      <p class="vv-subtitle">Пользователи сервиса, их баланс и роли.</p>
+    </div>
 
-    <form @submit.prevent.stop="onClientAdd" v-if="isSuperuser && otpGood">
+    <form @submit.prevent.stop="onClientAdd" v-if="isSuperuser && otpGood" class="vv-card vv-card-body mt-4">
+      <div class="vv-card-title"><i class="bi bi-plus-lg"></i> Новый клиент</div>
       <div class="row g-2">
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <input type="text" class="form-control" id="clientUsername" v-model="clientToAdd.username" required />
             <label for="clientUsername">Логин</label>
           </div>
         </div>
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <input type="email" class="form-control" id="clientEmail" v-model="clientToAdd.email" />
             <label for="clientEmail">Email</label>
           </div>
         </div>
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <input type="password" class="form-control" id="clientPassword" v-model="clientToAdd.password" required />
             <label for="clientPassword">Пароль</label>
@@ -120,47 +125,87 @@ onBeforeMount(async () => {
           </div>
         </div>
         <div class="col-auto">
-          <button class="btn btn-primary h-100">Добавить</button>
+          <button class="btn btn-primary h-100 px-4">Добавить</button>
         </div>
       </div>
     </form>
 
-    <div class="text-muted mt-3">
-      Клиентов: {{ stats.count }} ·
-      общий баланс: {{ stats.total_balance }} ₽ ·
-      средний баланс: {{ stats.avg_balance?.toFixed(2) }} ₽ ·
-      админов: {{ stats.admins }}
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Клиентов</div>
+          <div class="vv-stat-value">{{ stats.count }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Общий баланс</div>
+          <div class="vv-stat-value">{{ stats.total_balance }} ₽</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Средний баланс</div>
+          <div class="vv-stat-value">{{ stats.avg_balance?.toFixed(2) }} ₽</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Админов</div>
+          <div class="vv-stat-value">{{ stats.admins }}</div>
+        </div>
+      </div>
     </div>
 
-    <div class="row g-2 mt-1">
-      <div class="col">
-        <input type="text" class="form-control" placeholder="Поиск по логину или email" v-model="search">
+    <section class="vv-card overflow-hidden mt-4">
+      <div class="table-responsive">
+        <table class="vv-table">
+          <thead>
+            <tr>
+              <th>Логин</th>
+              <th>Email</th>
+              <th>Баланс</th>
+              <th>Роль</th>
+              <th class="text-end">Действия</th>
+            </tr>
+            <tr class="vv-filters">
+              <td colspan="2">
+                <input type="text" class="form-control form-control-sm" placeholder="Поиск по логину или email" v-model="search">
+              </td>
+              <td></td>
+              <td>
+                <select class="form-select form-select-sm" v-model="filterRole">
+                  <option value="">Все роли</option>
+                  <option v-for="role in roles" :value="role.value">{{ role.label }}</option>
+                </select>
+              </td>
+              <td></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="client in clientsFiltered">
+              <td class="fw-semibold">{{ client.username }}</td>
+              <td class="text-muted">{{ client.email || "email не указан" }}</td>
+              <td class="vv-mono">{{ client.balance }} ₽</td>
+              <td>
+                <span class="badge" :class="client.role == 1 ? 'bg-warning' : 'bg-secondary'">{{ roleLabel(client.role) }}</span>
+              </td>
+              <td class="vv-actions">
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn" @click="onClientEditClick(client)"
+                  data-bs-toggle="modal" data-bs-target="#editClientModal">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn vv-danger" @click="onClientRemoveClick(client)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div class="col-auto">
-        <select class="form-select" v-model="filterRole">
-          <option value="">Все роли</option>
-          <option v-for="role in roles" :value="role.value">{{ role.label }}</option>
-        </select>
-      </div>
-    </div>
-
-    <div v-for="client in clientsFiltered"
-      class="d-flex align-items-center border rounded p-3 mt-3">
-      <div class="flex-grow-1">
-        <div class="fs-5">{{ client.username }}</div>
-        <div class="text-muted small">{{ client.email || "email не указан" }}</div>
-      </div>
-      <div class="me-4 text-muted">
-        {{ client.balance }} ₽ · {{ roleLabel(client.role) }}
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onClientEditClick(client)"
-          data-bs-toggle="modal" data-bs-target="#editClientModal">
-          <i class="bi bi-pen-fill"></i>
-        </button>
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onClientRemoveClick(client)">
-          <i class="bi bi-trash"></i>
-        </button>
-      </div>
-    </div>
+      <div v-if="clientsFiltered.length == 0" class="vv-empty">Клиентов не найдено</div>
+      <div class="vv-table-footer">Показано {{ clientsFiltered.length }} из {{ clients.length }}</div>
+    </section>
 
     <div class="modal fade" id="editClientModal" tabindex="-1">
       <div class="modal-dialog">

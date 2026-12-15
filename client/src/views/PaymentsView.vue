@@ -127,11 +127,32 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="container-fluid py-3">
+  <div class="vv-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        <h1 class="vv-title">Платежи</h1>
+        <p class="vv-subtitle">
+          {{ isSuperuser ? "Платежи всех пользователей." : "История ваших платежей." }}
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <template v-if="isSuperuser">
+          <label class="small text-muted">Пользователь</label>
+          <select class="form-select vv-select-user w-auto" v-model="filters.user" @change="applyFilters">
+            <option value="">Все пользователи</option>
+            <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+          </select>
+        </template>
+        <a class="btn vv-btn-ghost" href="/api/payments/generate-excel/">
+          <i class="bi bi-file-earmark-excel vv-icon-excel"></i> Скачать Excel
+        </a>
+      </div>
+    </div>
 
-    <form @submit.prevent.stop="onPaymentAdd" v-if="isSuperuser && otpGood">
+    <form @submit.prevent.stop="onPaymentAdd" v-if="isSuperuser && otpGood" class="vv-card vv-card-body mt-4">
+      <div class="vv-card-title"><i class="bi bi-plus-lg"></i> Новый платёж</div>
       <div class="row g-2">
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <select class="form-select" id="payUser" v-model="paymentToAdd.user">
               <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
@@ -139,7 +160,7 @@ onBeforeMount(async () => {
             <label for="payUser">Клиент</label>
           </div>
         </div>
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <select class="form-select" id="paySubscription" v-model="paymentToAdd.subscription">
               <option :value="null">Без подписки</option>
@@ -166,83 +187,119 @@ onBeforeMount(async () => {
           </div>
         </div>
         <div class="col-auto">
-          <button class="btn btn-primary h-100">Добавить</button>
+          <button class="btn btn-primary h-100 px-4">Добавить</button>
         </div>
       </div>
     </form>
 
-    <div class="text-muted mt-3 justify-content-between d-flex">
-      Платежей: {{ stats.count }} ·
-      сумма: {{ stats.total ?? 0 }} ₽ ·
-      средний платеж: {{ stats.avg?.toFixed(2) }} ₽ ·
-      успешных {{ stats.success }}
-
-      <a class="btn btn-outline-success" href="/api/payments/generate-excel/">
-        <i class="bi bi-file-earmark-excel"></i> Скачать Excel
-      </a>      
-    </div>
-    
-    <div class="row g-2 mt-3">
-      <div class="col" v-if="isSuperuser">
-        <select class="form-select" v-model="filters.user" @change="applyFilters">
-          <option value="">Все пользователи</option>
-          <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-        </select>
-      </div>
-      <div class="col">
-        <select class="form-select" v-model="filters.status" @change="applyFilters">
-          <option value="">Все статусы</option>
-          <option v-for="status in statuses" :value="status.value">{{ status.label }}</option>
-        </select>
-      </div>
-      <div class="col">
-        <select class="form-select" v-model="filters.tariff" @change="applyFilters">
-          <option value="">Все тарифы</option>
-          <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
-        </select>
-      </div>
-    </div>
-
-    <div v-for="payment in payments"
-      class="d-flex align-items-center border rounded p-3 mt-3">
-      <div class="flex-grow-1">
-        <div class="fs-5">{{ payment.user_name }} — {{ payment.amount }} ₽</div>
-        <div class="text-muted small">
-          {{ payment.subscription_name ? `Подписка: ${payment.subscription_name}` : "Без подписки" }}
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Платежей</div>
+          <div class="vv-stat-value">{{ stats.count }}</div>
         </div>
       </div>
-      <div class="me-4 text-muted">
-        {{ formatDate(payment.created_at) }}
-        <span class="badge ms-2" :class="statusOf(payment.status)?.badge">
-          {{ statusOf(payment.status)?.label }}
-        </span>
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onPaymentEditClick(payment)"
-          data-bs-toggle="modal" data-bs-target="#editPaymentModal">
-          <i class="bi bi-pen-fill"></i>
-        </button>
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onPaymentRemoveClick(payment)">
-          <i class="bi bi-trash"></i>
-        </button>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Сумма</div>
+          <div class="vv-stat-value">{{ stats.total ?? 0 }} ₽</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Средний платёж</div>
+          <div class="vv-stat-value">{{ stats.avg?.toFixed(2) }} ₽</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Успешных</div>
+          <div class="vv-stat-value vv-good">{{ stats.success }}</div>
+        </div>
       </div>
     </div>
 
-    <nav class="mt-3" aria-label="Page navigation example">
-      <ul class="pagination justify-content-center">
-        <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
-          <a class="page-link" href="#">Назад</a>
-        </li>
+    <section class="vv-card overflow-hidden mt-4">
+      <div class="table-responsive">
+        <table class="vv-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Сумма</th>
+              <th>Подписка</th>
+              <th>Дата</th>
+              <th>Статус</th>
+              <th class="text-end">Действия</th>
+            </tr>
+            <tr class="vv-filters">
+              <td></td>
+              <td></td>
+              <td></td>
+              <td>
+                <select class="form-select form-select-sm" v-model="filters.tariff" @change="applyFilters">
+                  <option value="">Все тарифы</option>
+                  <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
+                </select>
+              </td>
+              <td></td>
+              <td>
+                <select class="form-select form-select-sm" v-model="filters.status" @change="applyFilters">
+                  <option value="">Все статусы</option>
+                  <option v-for="status in statuses" :value="status.value">{{ status.label }}</option>
+                </select>
+              </td>
+              <td></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="payment in payments">
+              <td class="vv-mono text-muted">#{{ payment.id }}</td>
+              <td class="fw-medium">{{ payment.user_name }}</td>
+              <td class="vv-mono">{{ payment.amount }} ₽</td>
+              <td>{{ payment.subscription_name ? payment.subscription_name : "Без подписки" }}</td>
+              <td class="vv-mono small text-nowrap">{{ formatDate(payment.created_at) }}</td>
+              <td>
+                <span class="badge" :class="statusOf(payment.status)?.badge">
+                  {{ statusOf(payment.status)?.label }}
+                </span>
+              </td>
+              <td class="vv-actions">
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn" @click="onPaymentEditClick(payment)"
+                  data-bs-toggle="modal" data-bs-target="#editPaymentModal">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn vv-danger" @click="onPaymentRemoveClick(payment)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="payments.length == 0" class="vv-empty">Платежей нет</div>
 
-        <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
-        <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
-        <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
-        <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
-        <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
+      <div class="vv-table-footer">
+        <span>Всего: {{ count }}</span>
+        <nav aria-label="Page navigation example">
+          <ul class="pagination">
+            <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
+              <a class="page-link" href="#">Назад</a>
+            </li>
 
-        <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
-          <a class="page-link" href="#" @click="page += 1">Вперед</a>
-        </li>
-      </ul>
-    </nav>
+            <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
+            <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
+            <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
+            <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
+            <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
+
+            <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
+              <a class="page-link" href="#" @click="page += 1">Вперед</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </section>
 
     <div class="modal fade" id="editPaymentModal" tabindex="-1">
       <div class="modal-dialog">

@@ -140,11 +140,16 @@ onBeforeMount(async() => {
 </script>
 
 <template>
-  <div class="container-fluid py-3">
+  <div class="vv-page">
+    <div>
+      <h1 class="vv-title">Тарифы</h1>
+      <p class="vv-subtitle">Нажмите на картинку, чтобы открыть её крупно.</p>
+    </div>
 
-    <form @submit.prevent.stop="onTariffAdd" v-if="isSuperuser && otpGood">
-      <div class="row">
-        <div class="col">
+    <form @submit.prevent.stop="onTariffAdd" v-if="isSuperuser && otpGood" class="vv-card vv-card-body mt-4">
+      <div class="vv-card-title"><i class="bi bi-plus-lg"></i> Новый тариф</div>
+      <div class="row g-2 align-items-center">
+        <div class="col-md">
           <div class="form-floating">
             <input type="text" class="form-control" id="tariffName" v-model="tariffToAdd.name" required />
             <label for="tariffName">Название</label>
@@ -180,49 +185,85 @@ onBeforeMount(async() => {
           <input class="form-control" type="file" ref="tariffsPictureRef" @change="onTariffPictureChange">
         </div>
         <div class="col-auto">
-          <img :src="tariffAddPictureUrl" style="max-width: 100px;" alt="">
+          <img :src="tariffAddPictureUrl" style="max-width: 100px;" class="rounded" alt="">
         </div>
         <div class="col-auto">
-          <button class="btn btn-primary">Добавить</button>
+          <button class="btn btn-primary px-4" style="height: 58px;">Добавить</button>
         </div>
       </div>
     </form>
 
-    <div class="text-muted mt-3">
-      Тарифов: {{ stats.count }} ·
-      средняя цена: {{ stats.avg?.toFixed(2) }} ₽ ·
-      от {{ stats.min }} до {{ stats.max }} ₽
-    </div>
-    
-    <div class="row g-2 mt-1">
-      <div class="col">
-        <input type="text" class="form-control" placeholder="Поиск по названию" v-model="search">
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-lg-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Тарифов</div>
+          <div class="vv-stat-value">{{ stats.count }}</div>
+        </div>
       </div>
-      <div class="col-auto">
-        <input type="number" class="form-control" placeholder="Цена до" v-model="priceTo">
+      <div class="col-6 col-lg-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Средняя цена</div>
+          <div class="vv-stat-value">{{ stats.avg?.toFixed(2) }} ₽</div>
+        </div>
       </div>
-      <div class="col-auto">
-        <input type="number" class="form-control" placeholder="Устройств от" v-model="devicesFrom">
+      <div class="col-12 col-lg-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Мин / Макс цена</div>
+          <div class="vv-stat-value">{{ stats.min }} / {{ stats.max }} ₽</div>
+        </div>
       </div>
     </div>
 
-    <div v-for="item in tariffsFiltered" class="d-flex align-items-center border rounded p-3 mt-3">
-      <div class="flex-grow-1 fs-5">{{ item.name }}</div>
-      <div v-show="item.picture" class="me-2">
-        <img :src="item.picture" style="max-width: 100px; cursor: pointer;" alt="" @click="pictureToShow = item.picture"
-          data-bs-toggle="modal" data-bs-target="#pictureModal">
+    <section class="vv-card overflow-hidden mt-4">
+      <div class="table-responsive">
+        <table class="vv-table">
+          <thead>
+            <tr>
+              <th>Картинка</th>
+              <th>Название</th>
+              <th>Срок</th>
+              <th>Цена</th>
+              <th>Устройств</th>
+              <th>Серверов</th>
+              <th class="text-end">Действия</th>
+            </tr>
+            <tr class="vv-filters">
+              <td></td>
+              <td><input type="text" class="form-control form-control-sm" placeholder="Поиск…" v-model="search"></td>
+              <td></td>
+              <td><input type="number" class="form-control form-control-sm" placeholder="Цена до" v-model="priceTo"></td>
+              <td><input type="number" class="form-control form-control-sm" placeholder="Устройств от" v-model="devicesFrom"></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in tariffsFiltered">
+              <td>
+                <img v-if="item.picture" :src="item.picture" class="vv-thumb" alt="" @click="pictureToShow = item.picture"
+                  data-bs-toggle="modal" data-bs-target="#pictureModal">
+              </td>
+              <td class="fw-semibold">{{ item.name }}</td>
+              <td class="vv-mono">{{ item.duration_days }} дн.</td>
+              <td class="vv-mono">{{ item.price }} ₽</td>
+              <td class="vv-mono">{{ item.device_limit }}</td>
+              <td class="vv-mono">{{ item.servers.length }}</td>
+              <td class="vv-actions">
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn" @click="onTariffEditClick(item)" data-bs-toggle="modal"
+                  data-bs-target="#editTariffModal">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button v-if="isSuperuser && otpGood" class="vv-icon-btn vv-danger" @click="onTariffRemoveClick(item)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div class="me-4 text-muted">
-        {{ item.duration_days }} дн. · {{ item.price }} ₽ · {{ item.device_limit }} устр. · {{ item.servers.length }} серв.
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onTariffEditClick(item)" data-bs-toggle="modal"
-          data-bs-target="#editTariffModal">
-          <i class="bi bi-pen-fill"></i>
-        </button>
-        <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onTariffRemoveClick(item)">
-          <i class="bi bi-trash"></i>
-        </button>
-      </div>
-    </div>
+      <div v-if="tariffsFiltered.length == 0" class="vv-empty">Тарифов не найдено</div>
+      <div class="vv-table-footer">Показано {{ tariffsFiltered.length }} из {{ tariffs.length }}</div>
+    </section>
 
     <div class="modal fade" id="editTariffModal" tabindex="-1">
       <div class="modal-dialog">

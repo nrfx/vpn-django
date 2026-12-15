@@ -115,11 +115,27 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="container-fluid py-3">
+  <div class="vv-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        <h1 class="vv-title">Подписки</h1>
+        <p class="vv-subtitle">
+          {{ isSuperuser ? "Вы суперпользователь — видите подписки всех пользователей." : "Ваши подписки на VPN." }}
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2" v-if="isSuperuser && otpGood">
+        <label class="small text-muted">Пользователь</label>
+        <select class="form-select vv-select-user w-auto" v-model="filters.user" @change="applyFilters">
+          <option value="">Все пользователи</option>
+          <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
+        </select>
+      </div>
+    </div>
 
-    <form @submit.prevent.stop="onSubscriptionAdd">
+    <form @submit.prevent.stop="onSubscriptionAdd" class="vv-card vv-card-body mt-4">
+      <div class="vv-card-title"><i class="bi bi-plus-lg"></i> Новая подписка</div>
       <div class="row g-2">
-        <div class="col" v-if="isSuperuser && otpGood">
+        <div class="col-md" v-if="isSuperuser && otpGood">
           <div class="form-floating">
             <select class="form-select" id="subUser" v-model="subscriptionToAdd.user">
               <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
@@ -127,7 +143,7 @@ onBeforeMount(async () => {
             <label for="subUser">Клиент</label>
           </div>
         </div>
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <select class="form-select" id="subTariff" v-model="subscriptionToAdd.tariff" required>
               <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
@@ -135,7 +151,7 @@ onBeforeMount(async () => {
             <label for="subTariff">Тариф</label>
           </div>
         </div>
-        <div class="col">
+        <div class="col-md">
           <div class="form-floating">
             <input type="datetime-local" class="form-control" id="subExpires"
               v-model="subscriptionToAdd.expires_at" required />
@@ -149,76 +165,115 @@ onBeforeMount(async () => {
           </div>
         </div>
         <div class="col-auto">
-          <button class="btn btn-primary h-100">Добавить</button>
+          <button class="btn btn-primary h-100 px-4">Добавить</button>
         </div>
       </div>
     </form>
 
-    <div class="text-muted mt-3">
-      Подписок: {{ stats.count }} ·
-      активных: {{ stats.active }} ·
-      неактивных: {{ stats.inactive }}
-    </div>
-
-    <div class="row g-2 mt-3">
-      <div class="col" v-if="isSuperuser && otpGood">
-        <select class="form-select" v-model="filters.user" @change="applyFilters">
-          <option value="">Все пользователи</option>
-          <option v-for="client in clients" :value="client.user">{{ client.username }}</option>
-        </select>
+    <div class="row g-3 mt-1">
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Всего подписок</div>
+          <div class="vv-stat-value">{{ stats.count }}</div>
+        </div>
       </div>
-      <div class="col">
-        <select class="form-select" v-model="filters.tariff" @change="applyFilters">
-          <option value="">Все тарифы</option>
-          <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
-        </select>
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Активных</div>
+          <div class="vv-stat-value vv-good">{{ stats.active }}</div>
+        </div>
       </div>
-      <div class="col">
-        <select class="form-select" v-model="filters.is_active" @change="applyFilters">
-          <option value="">Любые</option>
-          <option value="true">Активные</option>
-          <option value="false">Неактивные</option>
-        </select>
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Неактивных</div>
+          <div class="vv-stat-value">{{ stats.inactive }}</div>
+        </div>
       </div>
     </div>
 
-    <div v-for="subscription in subscriptions"
-      class="d-flex align-items-center border rounded p-3 mt-3">
-      <div class="flex-grow-1 fs-5">
-        {{ subscription.user_name }} - {{ subscription.tariff_name }}
+    <section class="vv-card overflow-hidden mt-4">
+      <div class="table-responsive">
+        <table class="vv-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Тариф</th>
+              <th>Статус</th>
+              <th>Начало</th>
+              <th>Окончание</th>
+              <th class="text-end">Действия</th>
+            </tr>
+            <tr class="vv-filters">
+              <td></td>
+              <td></td>
+              <td>
+                <select class="form-select form-select-sm" v-model="filters.tariff" @change="applyFilters">
+                  <option value="">Все тарифы</option>
+                  <option v-for="tariff in tariffs" :value="tariff.id">{{ tariff.name }}</option>
+                </select>
+              </td>
+              <td>
+                <select class="form-select form-select-sm" v-model="filters.is_active" @change="applyFilters">
+                  <option value="">Любые</option>
+                  <option value="true">Активные</option>
+                  <option value="false">Неактивные</option>
+                </select>
+              </td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="subscription in subscriptions">
+              <td class="vv-mono text-muted">#{{ subscription.id }}</td>
+              <td class="fw-medium">{{ subscription.user_name }}</td>
+              <td>{{ subscription.tariff_name }}</td>
+              <td>
+                <span class="badge" :class="subscription.is_active ? 'bg-success' : 'bg-secondary'">
+                  {{ subscription.is_active ? "Активна" : "Неактивна" }}
+                </span>
+              </td>
+              <td class="vv-mono small text-nowrap">{{ formatDate(subscription.started_at) }}</td>
+              <td class="vv-mono small text-nowrap">{{ formatDate(subscription.expires_at) }}</td>
+              <td class="vv-actions">
+                <button class="vv-icon-btn" @click="onSubscriptionEditClick(subscription)"
+                  data-bs-toggle="modal" data-bs-target="#editSubscriptionModal">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="vv-icon-btn vv-danger" @click="onSubscriptionRemoveClick(subscription)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div class="me-4 text-muted">
-        до {{ formatDate(subscription.expires_at) }}
-        <span class="badge ms-2" :class="subscription.is_active ? 'bg-success' : 'bg-secondary'">
-          {{ subscription.is_active ? "Активна" : "Неактивна" }}
-        </span>
-        <button class="btn btn-sm btn-outline-success ms-2" @click="onSubscriptionEditClick(subscription)"
-          data-bs-toggle="modal" data-bs-target="#editSubscriptionModal">
-          <i class="bi bi-pen-fill"></i>
-        </button>
-        <button class="btn btn-sm btn-outline-danger ms-2" @click="onSubscriptionRemoveClick(subscription)">
-          <i class="bi bi-trash"></i>
-        </button>
+      <div v-if="subscriptions.length == 0" class="vv-empty">Подписок нет</div>
+
+      <div class="vv-table-footer">
+        <span>Всего: {{ count }}</span>
+        <nav aria-label="Page navigation example">
+          <ul class="pagination">
+            <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
+              <a class="page-link" href="#">Назад</a>
+            </li>
+
+            <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
+            <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
+            <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
+            <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
+            <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
+
+            <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
+              <a class="page-link" href="#" @click="page += 1">Вперед</a>
+            </li>
+          </ul>
+        </nav>
       </div>
-    </div>
+    </section>
 
-    <nav class="mt-3" aria-label="Page navigation example">
-      <ul class="pagination justify-content-center">
-        <li class="page-item " @click="page -= 1" :class="{ disabled: page == 0 }" v-if="page > 0">
-          <a class="page-link" href="#">Назад</a>
-        </li>
-
-        <li @click="page = page - 1" class="page-item" v-if="page - 1 >= 0"><a class="page-link">{{ page }}</a></li>
-        <li class="page-item"><span class="page-link active">{{ page + 1 }}</span></li>
-        <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
-        <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
-        <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 4 }}</a></li>
-
-        <li class="page-item" :class="{ disabled: page + 1 >= pagesCount }">
-          <a class="page-link" href="#" @click="page += 1">Вперед</a>
-        </li>
-      </ul>
-    </nav>
     <div class="modal fade" id="editSubscriptionModal" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">

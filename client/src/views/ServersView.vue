@@ -145,215 +145,262 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="container-fluid py-3">
-    <h1>Серверы</h1>
-    <form @submit.prevent.stop="onServerAdd" v-if="isSuperuser && otpGood">
-    <div class="row g-2 align-items-center">
-      <div class="col">
-        <div class="form-floating">
-          <input type="text" class="form-control" id="serverName" v-model="serverToAdd.name" required>
-          <label for="serverName">Название</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input type="text" class="form-control" id="serverCountry" v-model="serverToAdd.country" required>
-          <label for="serverCountry">Страна</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input type="text" class="form-control" id="serverCity" v-model="serverToAdd.city" required>
-          <label for="serverCity">Город</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input type="text" class="form-control" id="serverIp" v-model="serverToAdd.ip_address" required>
-          <label for="serverIp">IP-адрес</label>
-        </div>
-      </div>
-
-      <div class="col-auto">
-        <div class="form-floating">
-          <select class="form-select" id="serverProtocol" v-model="serverToAdd.protocol">
-            <option value="vless">VLESS</option>
-            <option value="trojan">Trojan</option>
-            <option value="hysteria2">Hysteria2</option>
-          </select>
-          <label for="serverProtocol">Протокол</label>
-        </div>
-      </div>
-      <div class="col-auto">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="serverActive" v-model="serverToAdd.is_active">
-          <label class="form-check-label" for="serverActive">Работает</label>
-        </div>
-      </div>
-      <div class="col-auto">
-        <input class="form-control" type="file" accept="image/*" ref="serversPictureRef" @change="onServerPictureChange">
-      </div>
-      <div class="col-auto">
-        <img :src="serverAddPictureUrl" style="max-height: 50px;" alt="">
-      </div>
-      <div class="col-auto">
-        <button class="btn btn-primary">Добавить</button>
-      </div>
-    </div>
-  </form>
-
-    <div class="text-muted mt-3">
-      Серверов: {{ stats.count }} ·
-      работает: {{ stats.active }} ·
-      стран: {{ stats.countries }}
+  <div class="vv-page">
+    <div>
+      <h1 class="vv-title">Серверы</h1>
+      <p class="vv-subtitle">Нажмите на картинку, чтобы открыть её крупно, или на «Альбом», чтобы посмотреть фото дата-центра.</p>
     </div>
 
-    <div class="row g-2 mt-1">
-      <div class="col">
-        <input type="text" class="form-control" placeholder="Поиск по названию, городу, IP" v-model="search">
-      </div>
-      <div class="col-auto">
-        <select class="form-select" v-model="filterProtocol">
-          <option value="">Любой протокол</option>
-          <option value="vless">VLESS</option>
-          <option value="trojan">Trojan</option>
-          <option value="hysteria2">Hysteria2</option>
-        </select>
-      </div>
-      <div class="col-auto">
-        <select class="form-select" v-model="filterCountry">
-          <option value="">Любая страна</option>
-          <option v-for="server in servers" :value="server.country">{{ server.country }}</option>
-        </select>
-      </div>
-      <div class="col-auto">
-        <select class="form-select" v-model="filterActive">
-          <option value="">Любые</option>
-          <option :value="true">Работает</option>
-          <option :value="false">Отключён</option>
-        </select>
-      </div>
-    </div>
-
-    <div v-for="server in serversFiltered" class="d-flex align-items-center border rounded p-3 mt-3">
-    <div v-show="server.picture" class="me-3">
-      <img :src="server.picture" style="max-height: 40px; cursor: pointer;" alt=""
-           @click="pictureToShow = server.picture"
-           data-bs-toggle="modal" data-bs-target="#serverPictureModal">
-    </div>
-    <div class="flex-grow-1">
-      <div class="fs-5">{{ server.name }}</div>
-      <div class="text-muted small">{{ server.country }}, {{ server.city }} · {{ server.ip_address }}</div>
-    </div>
-    <div class="me-4 text-muted">
-      {{ server.protocol }}
-      <span class="badge ms-2" :class="server.is_active ? 'bg-success' : 'bg-secondary'">
-        {{ server.is_active ? "Работает" : "Отключён" }}
-      </span>
-      <button class="btn btn-sm btn-outline-primary ms-2" @click="onAlbumClick(server)" data-bs-toggle="modal"
-              data-bs-target="#albumModal">
-              <i class="bi bi-images"></i>
-      </button>
-      <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-success ms-2" @click="onServerEditClick(server) "
-              data-bs-toggle="modal" data-bs-target="#editServerModal">
-        <i class="bi bi-pen-fill"></i>
-      </button>
-      <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger ms-2" @click="onServerRemoveClick(server)">
-        <i class="bi bi-trash"></i>
-      </button>
-    </div>
-  </div>
-
-    <div class="modal fade" id="editServerModal" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 class="modal-title fs-5">Редактирование сервера</h1>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="form-floating mb-2">
-            <input type="text" class="form-control" id="editServerName" v-model="serverToEdit.name">
-            <label for="editServerName">Название</label>
+    <form @submit.prevent.stop="onServerAdd" v-if="isSuperuser && otpGood" class="vv-card vv-card-body mt-4">
+      <div class="vv-card-title"><i class="bi bi-plus-lg"></i> Добавить сервер</div>
+      <div class="row g-2 align-items-center">
+        <div class="col-md">
+          <div class="form-floating">
+            <input type="text" class="form-control" id="serverName" v-model="serverToAdd.name" required>
+            <label for="serverName">Название</label>
           </div>
-          <div class="row g-2 mb-2">
-            <div class="col">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="editServerCountry" v-model="serverToEdit.country">
-                <label for="editServerCountry">Страна</label>
-              </div>
-            </div>
-            <div class="col">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="editServerCity" v-model="serverToEdit.city">
-                <label for="editServerCity">Город</label>
-              </div>
-            </div>
+        </div>
+        <div class="col-md">
+          <div class="form-floating">
+            <input type="text" class="form-control" id="serverCountry" v-model="serverToAdd.country" required>
+            <label for="serverCountry">Страна</label>
           </div>
-          <div class="form-floating mb-2">
-            <input type="text" class="form-control" id="editServerIp" v-model="serverToEdit.ip_address">
-            <label for="editServerIp">IP-адрес</label>
+        </div>
+        <div class="col-md">
+          <div class="form-floating">
+            <input type="text" class="form-control" id="serverCity" v-model="serverToAdd.city" required>
+            <label for="serverCity">Город</label>
           </div>
-          <div class="form-floating mb-2">
-            <select class="form-select" id="editServerProtocol" v-model="serverToEdit.protocol">
+        </div>
+        <div class="col-md">
+          <div class="form-floating">
+            <input type="text" class="form-control vv-mono" id="serverIp" v-model="serverToAdd.ip_address" required>
+            <label for="serverIp">IP-адрес</label>
+          </div>
+        </div>
+        <div class="col-auto">
+          <div class="form-floating">
+            <select class="form-select" id="serverProtocol" v-model="serverToAdd.protocol">
               <option value="vless">VLESS</option>
               <option value="trojan">Trojan</option>
               <option value="hysteria2">Hysteria2</option>
             </select>
-            <label for="editServerProtocol">Протокол</label>
+            <label for="serverProtocol">Протокол</label>
           </div>
-          <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="editServerActive" v-model="serverToEdit.is_active">
-            <label class="form-check-label" for="editServerActive">Работает</label>
-          </div>
-          <input class="form-control mb-2" type="file" accept="image/*" ref="serversEditPictureRef" @change="onServerEditPictureChange">
-          <img :src="serverEditPictureUrl" style="max-height: 80px;" alt="">
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-          <button type="button" class="btn btn-primary" data-bs-dismiss="modal" @click="onUpdateServer">Сохранить</button>
+        <div class="col-auto">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="serverActive" v-model="serverToAdd.is_active">
+            <label class="form-check-label" for="serverActive">Работает</label>
+          </div>
+        </div>
+        <div class="col-auto">
+          <input class="form-control" type="file" accept="image/*" ref="serversPictureRef" @change="onServerPictureChange">
+        </div>
+        <div class="col-auto">
+          <img :src="serverAddPictureUrl" style="max-height: 50px;" class="rounded" alt="">
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary px-4" style="height: 58px;">Добавить</button>
         </div>
       </div>
-    </div>
-  </div>
+    </form>
 
-  <div class="modal fade" id="serverPictureModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-body text-center">
-          <img :src="pictureToShow" class="img-fluid" alt="">
+    <div class="row g-3 mt-1">
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Серверов</div>
+          <div class="vv-stat-value">{{ stats.count }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Работает</div>
+          <div class="vv-stat-value vv-good">{{ stats.active }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="vv-stat">
+          <div class="vv-stat-label">Стран</div>
+          <div class="vv-stat-value">{{ stats.countries }}</div>
         </div>
       </div>
     </div>
-  </div>
-   <div class="modal fade" id="albumModal" tabindex="-1">
-      <div class="modal-dialog modal-xl">
-        <div class="modal-content">
+
+    <div class="vv-card vv-card-body mt-4">
+      <div class="row g-2">
+        <div class="col-md">
+          <input type="text" class="form-control" placeholder="Поиск по названию, городу, IP" v-model="search">
+        </div>
+        <div class="col-md-auto">
+          <select class="form-select" v-model="filterProtocol">
+            <option value="">Любой протокол</option>
+            <option value="vless">VLESS</option>
+            <option value="trojan">Trojan</option>
+            <option value="hysteria2">Hysteria2</option>
+          </select>
+        </div>
+        <div class="col-md-auto">
+          <select class="form-select" v-model="filterCountry">
+            <option value="">Любая страна</option>
+            <option v-for="server in servers" :value="server.country">{{ server.country }}</option>
+          </select>
+        </div>
+        <div class="col-md-auto">
+          <select class="form-select" v-model="filterActive">
+            <option value="">Любые</option>
+            <option :value="true">Работает</option>
+            <option :value="false">Отключён</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-sm-6 col-lg-4 col-xl-3" v-for="server in serversFiltered">
+        <article class="vv-card vv-server">
+          <div class="vv-server-cover">
+            <img v-show="server.picture" :src="server.picture" alt=""
+              @click="pictureToShow = server.picture"
+              data-bs-toggle="modal" data-bs-target="#serverPictureModal">
+            <button class="vv-cover-tag" @click="onAlbumClick(server)" data-bs-toggle="modal"
+              data-bs-target="#albumModal">
+              <i class="bi bi-images"></i> Альбом
+            </button>
+          </div>
+          <div class="p-3 d-flex flex-column gap-2 flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">{{ server.name }}</div>
+                <div class="small">{{ server.country }} · {{ server.city }}</div>
+              </div>
+              <span class="badge" :class="server.is_active ? 'bg-success' : 'bg-secondary'">
+                {{ server.is_active ? "Работает" : "Отключён" }}
+              </span>
+            </div>
+            <div class="vv-mono small text-muted">{{ server.ip_address }} · {{ server.protocol }}</div>
+            <div v-if="isSuperuser && otpGood" class="mt-auto pt-1">
+              <button class="vv-icon-btn" @click="onServerEditClick(server) "
+                data-bs-toggle="modal" data-bs-target="#editServerModal">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="vv-icon-btn vv-danger" @click="onServerRemoveClick(server)">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+    <div v-if="serversFiltered.length == 0" class="vv-card vv-empty mt-3">Серверов не найдено</div>
+
+    <div class="modal fade" id="editServerModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content vv-card-accent">
           <div class="modal-header">
-            <h1 class="modal-title fs-5">Альбом: {{ albumServer.name }}</h1>
+            <h1 class="modal-title fs-5">Редактирование · {{ serverToEdit.name }}</h1>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
-            <form @submit.prevent.stop="onAlbumPhotoAdd" v-if="isSuperuser && otpGood">
-              <div class="row g-2">
+            <div class="small mb-2">Главная картинка</div>
+            <div class="d-flex gap-3 align-items-center mb-3">
+              <img :src="serverEditPictureUrl" style="width: 120px; height: 84px; object-fit: cover;" class="rounded border" alt="">
+              <input class="form-control" type="file" accept="image/*" ref="serversEditPictureRef" @change="onServerEditPictureChange">
+            </div>
+            <div class="form-floating mb-2">
+              <input type="text" class="form-control" id="editServerName" v-model="serverToEdit.name">
+              <label for="editServerName">Название</label>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="editServerCountry" v-model="serverToEdit.country">
+                  <label for="editServerCountry">Страна</label>
+                </div>
+              </div>
+              <div class="col">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="editServerCity" v-model="serverToEdit.city">
+                  <label for="editServerCity">Город</label>
+                </div>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col">
+                <div class="form-floating">
+                  <input type="text" class="form-control vv-mono" id="editServerIp" v-model="serverToEdit.ip_address">
+                  <label for="editServerIp">IP-адрес</label>
+                </div>
+              </div>
+              <div class="col">
+                <div class="form-floating">
+                  <select class="form-select" id="editServerProtocol" v-model="serverToEdit.protocol">
+                    <option value="vless">VLESS</option>
+                    <option value="trojan">Trojan</option>
+                    <option value="hysteria2">Hysteria2</option>
+                  </select>
+                  <label for="editServerProtocol">Протокол</label>
+                </div>
+              </div>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="editServerActive" v-model="serverToEdit.is_active">
+              <label class="form-check-label" for="editServerActive">Работает</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal" @click="onUpdateServer">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="serverPictureModal" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content overflow-hidden">
+          <div class="modal-body p-2 text-center">
+            <img :src="pictureToShow" class="img-fluid rounded-3" alt="">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade vv-album" id="albumModal" tabindex="-1">
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header border-0">
+            <div>
+              <h1 class="modal-title fs-5">Альбом: {{ albumServer.name }}</h1>
+              <div class="vv-mono small text-muted">{{ albumServer.country }} · {{ albumServer.city }} · фото: {{ albumPhotos.length }}</div>
+            </div>
+            <button type="button" class="vv-round-btn ms-auto" data-bs-dismiss="modal" aria-label="Закрыть">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <div class="modal-body pt-0">
+            <form @submit.prevent.stop="onAlbumPhotoAdd" v-if="isSuperuser && otpGood" class="vv-card p-3 mb-3">
+              <div class="row g-2 align-items-center">
                 <div class="col">
                   <input class="form-control" type="file" accept="image/*" ref="albumPictureRef" required>
                 </div>
                 <div class="col-auto">
-                  <button class="btn btn-primary">Загрузить</button>
+                  <button class="btn btn-primary px-4"><i class="bi bi-upload"></i> Загрузить</button>
                 </div>
               </div>
             </form>
 
-            <div class="row g-2 mt-1">
-              <div class="col-3" v-for="photo in albumPhotos">
-                <img :src="photo.picture" class="img-fluid rounded" alt="">
-                <button v-if="isSuperuser && otpGood" class="btn btn-sm btn-outline-danger mt-1" @click="onAlbumPhotoRemove(photo)">
-                  <i class="bi bi-trash"></i>
-                </button>
+            <div class="row g-3">
+              <div class="col-sm-6 col-lg-4" v-for="photo in albumPhotos">
+                <div class="vv-album-photo">
+                  <img :src="photo.picture" alt="">
+                  <button v-if="isSuperuser && otpGood" class="vv-icon-btn vv-danger" @click="onAlbumPhotoRemove(photo)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
               </div>
             </div>
-            <div v-if="albumPhotos.length == 0" class="text-muted mt-2">Фото пока нет</div>
+            <div v-if="albumPhotos.length == 0" class="vv-empty">Фото пока нет</div>
           </div>
         </div>
       </div>
